@@ -64,22 +64,28 @@ def _velocity_and_symmetric():
 def test_a_time_off_the_step_grid_is_a_layout_mismatch():
     convention = StepIndexedFiles(LAYOUT, time_step=0.5)
 
+    specs = convention.writer(_series([0.125, 0.375]))
+
     with pytest.raises(LayoutMismatchError, match="does not correspond"):
-        list(convention.writer(_series([0.125, 0.375])))
+        list(specs)
 
 
 def test_a_time_too_coarse_for_its_step_is_a_layout_mismatch():
     convention = StepIndexedFiles(LAYOUT, time_step=1e-4)
 
+    specs = convention.writer(_series([1e4], dtype=np.float32))
+
     with pytest.raises(LayoutMismatchError, match="too coarse"):
-        list(convention.writer(_series([1e4], dtype=np.float32)))
+        list(specs)
 
 
 def test_a_stack_value_not_listed_is_a_layout_mismatch():
     convention = _velocity_and_symmetric()["vel"]
 
+    specs = convention.writer(_tensor())
+
     with pytest.raises(LayoutMismatchError, match="not listed"):
-        list(convention.writer(_tensor()))
+        list(specs)
 
 
 def test_an_unnamed_array_is_still_a_plain_value_error():
@@ -87,8 +93,10 @@ def test_an_unnamed_array_is_still_a_plain_value_error():
     # composite try the next member.
     convention = _velocity_and_symmetric()["sym"]
 
+    specs = convention.writer(_tensor().rename(None))
+
     with pytest.raises(ValueError, match="has no name") as info:
-        list(convention.writer(_tensor().rename(None)))
+        list(specs)
 
     assert not isinstance(info.value, LayoutMismatchError)
 
