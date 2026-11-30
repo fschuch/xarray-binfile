@@ -71,7 +71,9 @@ def test_an_unpickled_array_still_reads(path):
 
 
 def test_the_same_file_gives_the_same_token(path):
-    assert dask.base.tokenize(_array(path)) == dask.base.tokenize(_array(path))
+    first, second = _array(path), _array(path)
+
+    assert dask.base.tokenize(first) == dask.base.tokenize(second)
 
 
 def test_a_rewritten_file_gives_another_token(path):
