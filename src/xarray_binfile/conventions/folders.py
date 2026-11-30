@@ -2,9 +2,10 @@
 Compose several conventions, by the folder their files live in or by filename.
 """
 
+import copy
 import os
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import chain
 from pathlib import Path, PurePosixPath
 
@@ -184,9 +185,14 @@ class FolderConventions(Convention):
     Dispatch to one convention per sub-folder.
 
     Projects often keep arrays of different shapes in different folders, for
-    example ``xy_planes/uxy-0001.bin`` next to ``3d/ux-0001.bin``. Reading
-    picks the convention whose folder matches the end of the file's parent
-    path, preferring the most specific (longest) folder when several match.
+    example ``xy_planes/uxy-0001.bin`` next to ``3d/ux-0001.bin``.
+    :meth:`open` picks each file's convention by its folder relative to the
+    directory it opens. :meth:`reader` on its own, as given to
+    ``open_mfdataset``, does not know that directory: it picks the folder that
+    matches the end of the file's parent path, the most specific (longest)
+    when several match, so in a dataset root named like a registered
+    subfolder (``runs/3d`` holding ``3d/``) it takes root files for that
+    subfolder's; use :meth:`open` there.
     The variable name does not keep the folder, so :meth:`open` refuses one
     name whose files have different dimensions in different folders, or two
     files at the same position (the first value of every coordinate).
@@ -206,6 +212,8 @@ class FolderConventions(Convention):
     """
 
     conventions: Mapping[str, ConventionProtocol]
+    # The directory open() reads, set only on the copy it binds (see _within).
+    _root: Path | None = field(default=None, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         """Give every member the :class:`Convention` defaults."""
@@ -217,14 +225,39 @@ class FolderConventions(Convention):
     def _member(self, folder: str) -> Convention:
         return Convention.adapt(self.conventions[folder])
 
+    def _within(self, directory: str | os.PathLike[str], /) -> "FolderConventions":
+        """
+        A copy that routes each file by its folder relative to ``directory``.
+
+        Matching the end of a file's path cannot tell the dataset root from a
+        subfolder of the same name (``runs/3d`` holding ``3d/``); relative to
+        the root, the folder is known exactly.
+
+        Args:
+            directory: The dataset root being opened.
+
+        Returns:
+            The bound copy.
+        """
+        bound = copy.copy(self)
+        object.__setattr__(bound, "_root", Path(directory).absolute())
+        return bound
+
     def _folder_of(self, path: Path) -> str:
-        # Most specific (longest) folder wins, so "snapshots/3d" is preferred
-        # over "3d" regardless of the order the conventions were registered in.
-        parts = path.parent.parts
-        folder = _longest(
-            self.conventions,
-            lambda folder_parts: _is_inside(parts, Path(*folder_parts)),
-        )
+        if self._root is not None:
+            # Inside open(): the folder relative to the root, exactly.
+            parts = path.absolute().parent.relative_to(self._root).parts
+            folder = _longest(
+                self.conventions, lambda folder_parts: folder_parts == parts
+            )
+        else:
+            # Most specific (longest) folder wins, so "snapshots/3d" is
+            # preferred over "3d" whatever the registration order.
+            parts = path.parent.parts
+            folder = _longest(
+                self.conventions,
+                lambda folder_parts: _is_inside(parts, Path(*folder_parts)),
+            )
         if folder is not None:
             return folder
         error_message = (
@@ -255,6 +288,9 @@ class FolderConventions(Convention):
     def reader(self, path: Path) -> ReadSpecs:
         """
         Build read specs using the convention of the file's folder.
+
+        Without the dataset root, the folder is the registered one that
+        matches the end of the file's parent path (see the class notes).
 
         Args:
             path: Path to the binary file, inside one of the known folders.

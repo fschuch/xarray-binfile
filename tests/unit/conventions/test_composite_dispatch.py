@@ -30,10 +30,6 @@ from xarray_binfile.conventions import (
 
 LAYOUT = Layout({"x": np.arange(4)}, dtype="<f4")
 
-xfail_74 = pytest.mark.xfail(
-    strict=True, reason="https://github.com/fschuch/xarray-binfile/issues/74"
-)
-
 
 def _series(times, dtype="<f4"):
     return xr.DataArray(
@@ -65,7 +61,6 @@ def _velocity_and_symmetric():
 # --- Writers reject arrays they do not fit with LayoutMismatchError ---------
 
 
-@xfail_74
 def test_a_time_off_the_step_grid_is_a_layout_mismatch():
     convention = StepIndexedFiles(LAYOUT, time_step=0.5)
 
@@ -73,7 +68,6 @@ def test_a_time_off_the_step_grid_is_a_layout_mismatch():
         list(convention.writer(_series([0.125, 0.375])))
 
 
-@xfail_74
 def test_a_time_too_coarse_for_its_step_is_a_layout_mismatch():
     convention = StepIndexedFiles(LAYOUT, time_step=1e-4)
 
@@ -81,7 +75,6 @@ def test_a_time_too_coarse_for_its_step_is_a_layout_mismatch():
         list(convention.writer(_series([1e4], dtype=np.float32)))
 
 
-@xfail_74
 def test_a_stack_value_not_listed_is_a_layout_mismatch():
     convention = _velocity_and_symmetric()["vel"]
 
@@ -103,7 +96,6 @@ def test_an_unnamed_array_is_still_a_plain_value_error():
 # --- Composites move on to the member that fits -----------------------------
 
 
-@xfail_74
 def test_pattern_conventions_fall_through_to_time_stamped_files():
     convention = PatternConventions(
         [
@@ -117,13 +109,16 @@ def test_pattern_conventions_fall_through_to_time_stamped_files():
     assert names == ["ux-0.125.bin", "ux-0.375.bin"]
 
 
-@xfail_74
 def test_folder_conventions_dispatch_by_stack_values():
     convention = FolderConventions(_velocity_and_symmetric())
 
     names = [str(spec.filename) for spec in convention.writer(_tensor())]
 
-    assert names == ["sym/tau_xx-0000.bin", "sym/tau_yy-0000.bin", "sym/tau_zz-0000.bin"]
+    assert names == [
+        "sym/tau_xx-0000.bin",
+        "sym/tau_yy-0000.bin",
+        "sym/tau_zz-0000.bin",
+    ]
 
 
 # --- open() routes files by their folder relative to the directory ----------
@@ -147,7 +142,6 @@ def root_named_like_a_folder(tmp_path):
     return root, convention
 
 
-@xfail_74
 def test_root_files_go_to_the_root_member(root_named_like_a_folder):
     root, convention = root_named_like_a_folder
 
@@ -157,7 +151,6 @@ def test_root_files_go_to_the_root_member(root_named_like_a_folder):
     assert dataset["m"].dims == ("i", "x")
 
 
-@xfail_74
 def test_root_files_are_selected_by_name(root_named_like_a_folder):
     root, convention = root_named_like_a_folder
 
@@ -166,7 +159,6 @@ def test_root_files_are_selected_by_name(root_named_like_a_folder):
     assert list(dataset.data_vars) == ["m"]
 
 
-@xfail_74
 def test_a_relative_directory_routes_the_same(root_named_like_a_folder, monkeypatch):
     root, convention = root_named_like_a_folder
     monkeypatch.chdir(root.parent)

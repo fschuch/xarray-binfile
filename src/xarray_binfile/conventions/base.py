@@ -425,20 +425,39 @@ class Convention:
                 dimensions, or from two files at the same position, which
                 xarray could not combine or would silently reduce to one.
         """
-        paths = self.files(directory)
+        convention = self._within(directory)
+        paths = convention.files(directory)
         if variables is not None:
             wanted = _name_set(variables)
-            paths = [path for path in paths if self._names_of_file(path) & wanted]
+            paths = [path for path in paths if convention._names_of_file(path) & wanted]
         if drop_variables is not None:
             dropped = _name_set(drop_variables)
-            paths = [path for path in paths if not self._names_of_file(path) & dropped]
-        reader = _SpecsCache(paths, self.reader)
+            paths = [
+                path for path in paths if not convention._names_of_file(path) & dropped
+            ]
+        reader = _SpecsCache(paths, convention.reader)
         if "chunks" not in open_mfdataset_kwargs:
             chunks = _slab_chunks(reader.read_specs())
             if chunks:
                 open_mfdataset_kwargs["chunks"] = chunks
         dataset = open_files(paths, reader, **open_mfdataset_kwargs)
-        return self._stack_files(dataset, paths) if stack else dataset
+        return convention._stack_files(dataset, paths) if stack else dataset
+
+    def _within(self, _directory: str | os.PathLike[str], /) -> "Convention":
+        """
+        The convention :meth:`open` uses for the files of ``directory``.
+
+        The default is the convention itself. A composite that routes files by
+        their folder binds the directory, so it can tell the dataset root from
+        a subfolder of the same name.
+
+        Args:
+            _directory: The folder being opened.
+
+        Returns:
+            The convention to list, select, read and stack its files with.
+        """
+        return self
 
     def _stack_files(
         self, dataset: xr.Dataset, _paths: Sequence[Path], /

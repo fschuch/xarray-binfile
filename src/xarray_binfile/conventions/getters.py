@@ -391,7 +391,10 @@ class _ConventionBase(Convention):
             One write spec per output file, in on-disk dimension order.
 
         Raises:
-            LayoutMismatchError: If the array does not fit ``layout``.
+            LayoutMismatchError: If the array does not fit this convention:
+                not the ``layout``, a stacked coordinate value not listed in
+                its ``VariableStack``, or a time off the step grid. Composite
+                conventions then offer the array to their other members.
             ValueError: If the array has no name, if a coordinate value or the
                 name cannot be encoded in a filename the reader can parse, or
                 if two values map to one file.
@@ -575,7 +578,7 @@ class StepIndexedFiles(_SplitAlongDimension):
                 f"step {int(rounded)} with time_step={time_step}). Keep the "
                 "time coordinate in float64: leave time_dtype unset on read."
             )
-            raise ValueError(error_message)
+            raise LayoutMismatchError(error_message)
         if not math.isclose(step, rounded, rel_tol=0.0, abs_tol=tolerance):
             hint = (
                 "Set time_step to the interval between snapshots"
@@ -587,7 +590,7 @@ class StepIndexedFiles(_SplitAlongDimension):
                 f"correspond to an integer step (got {step}). {hint}, or use "
                 "TimeStampedFiles to encode the value itself in the filename."
             )
-            raise ValueError(error_message)
+            raise LayoutMismatchError(error_message)
         return {"step": int(rounded)}
 
 
