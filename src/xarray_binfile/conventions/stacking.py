@@ -20,6 +20,8 @@ from typing import Any
 import numpy as np
 import xarray as xr
 
+from xarray_binfile.conventions.layout import LayoutMismatchError
+
 
 def coordinate_or_index(data_array: xr.DataArray, dim: str) -> np.ndarray:
     """
@@ -200,8 +202,9 @@ class VariableStack:
             The slices, with ``dim`` dropped.
 
         Raises:
-            ValueError: If the array has no name, or if a coordinate value is
-                not listed in ``values``.
+            ValueError: If the array has no name.
+            LayoutMismatchError: If a coordinate value is not listed in
+                ``values``, so the array does not fit this stack.
         """
         if self.dim not in data_array.dims:
             yield data_array
@@ -220,7 +223,7 @@ class VariableStack:
                 f"the VariableStack values {list(self.values)}; files written for "
                 "them could not be stacked back."
             )
-            raise ValueError(error_message)
+            raise LayoutMismatchError(error_message)
         for index, value in enumerate(values):
             piece = data_array.isel({self.dim: index}, drop=True)
             yield piece.rename(
