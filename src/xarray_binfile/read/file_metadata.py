@@ -36,7 +36,10 @@ class ReadSpecs:
           lets you keep the dimension names in their natural order.
 
     Attributes:
-        filepath: Path to the binary file.
+        filepath: Path to the binary file. A relative path is made absolute
+            against the working directory when the specs are created, so a
+            lazy read still finds the file after ``os.chdir``. Symbolic links
+            are kept, not resolved.
         dtype: Data type of the binary file.
         coords: Coordinates of the data in the binary file.
         name: Name of the variable the file holds.
@@ -56,6 +59,10 @@ class ReadSpecs:
     attrs: AttributesLike | None = None
     order: MemoryOrder = "C"
     coord_attrs: Mapping[str, AttributesLike] | None = None
+
+    def __post_init__(self) -> None:
+        """Store ``filepath`` as an absolute path, whatever the working directory later."""
+        object.__setattr__(self, "filepath", Path(self.filepath).absolute())
 
     @cached_property
     def shape(self) -> tuple[int, ...]:

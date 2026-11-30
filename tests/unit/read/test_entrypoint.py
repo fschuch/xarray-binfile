@@ -52,16 +52,17 @@ def test_open_dataset_keeps_non_matching_variable(tmp_path):
 
 
 def test_open_dataset_invalid_path_raises_value_error():
-    with pytest.raises(ValueError, match="Expected a file path"):
+    with pytest.raises(ValueError, match="Expected a path to a binary file, got int"):
         RawBinaryEntrypoint().open_dataset(123, read_specs_getter=make_reader())
 
 
-def test_open_dataset_wraps_metadata_errors(tmp_path):
+def test_open_dataset_passes_getter_errors_through(tmp_path):
     def failing_reader(path: pathlib.Path) -> ReadSpecs:
         error_message = "cannot parse"
         raise RuntimeError(error_message)
 
-    with pytest.raises(ValueError, match="Error reading metadata"):
+    # The getter's error goes through unchanged (#73).
+    with pytest.raises(RuntimeError, match="cannot parse"):
         RawBinaryEntrypoint().open_dataset(
             tmp_path / "ux.bin", read_specs_getter=failing_reader
         )

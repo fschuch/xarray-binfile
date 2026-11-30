@@ -30,7 +30,6 @@ def _reader(path):
     return ReadSpecs(path, np.float32, COORDS, "u")
 
 
-@pytest.mark.xfail(strict=True, reason="#73: ReadSpecs keeps a relative path")
 @pytest.mark.parametrize("given", ["u.bin", Path("u.bin")], ids=["str", "Path"])
 def test_read_specs_store_an_absolute_path(tmp_path, monkeypatch, given):
     monkeypatch.chdir(tmp_path)
@@ -41,7 +40,6 @@ def test_read_specs_store_an_absolute_path(tmp_path, monkeypatch, given):
     assert isinstance(specs.filepath, Path)
 
 
-@pytest.mark.xfail(strict=True, reason="#73: ReadSpecs keeps a relative path")
 def test_a_lazy_read_survives_a_change_of_directory(tmp_path, monkeypatch):
     np.arange(4, dtype=np.float32).tofile(tmp_path / "u.bin")
     monkeypatch.chdir(tmp_path)
@@ -52,7 +50,6 @@ def test_a_lazy_read_survives_a_change_of_directory(tmp_path, monkeypatch):
     assert dataset["u"].values.tolist() == [0, 1, 2, 3]
 
 
-@pytest.mark.xfail(strict=True, reason="#73: the message claims file objects work")
 def test_a_file_object_is_refused_by_type():
     with pytest.raises(ValueError, match=r"path to a binary file, got BytesIO"):
         xr.open_dataset(
@@ -60,7 +57,6 @@ def test_a_file_object_is_refused_by_type():
         )
 
 
-@pytest.mark.xfail(strict=True, reason="#73: getter errors become ValueError")
 @pytest.mark.parametrize("error", [KeyError, PermissionError, TypeError])
 def test_a_getter_error_keeps_its_type(tmp_path, error):
     def failing(path):
