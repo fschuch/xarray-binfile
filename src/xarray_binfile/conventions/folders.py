@@ -6,6 +6,7 @@ import copy
 import os
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 from itertools import chain
 from pathlib import Path, PurePosixPath
 
@@ -37,8 +38,11 @@ def _is_inside(parent_parts: tuple[str, ...], folder: Path) -> bool:
     return parent_parts[-len(folder_parts) :] == folder_parts
 
 
+_Writer = Callable[[xr.DataArray], Iterable[WriteSpecs]]
+
+
 def _single_acceptor(
-    candidates: Mapping[str, ConventionProtocol], data_array: xr.DataArray
+    candidates: Mapping[str, _Writer], data_array: xr.DataArray
 ) -> tuple[str, Iterator[WriteSpecs]]:
     """
     Offer ``data_array`` to every convention and require exactly one to accept it.
@@ -48,7 +52,7 @@ def _single_acceptor(
     no other convention produces files.
 
     Args:
-        candidates: Conventions keyed by a label used in error messages.
+        candidates: Writers keyed by a label used in error messages.
         data_array: The array to write.
 
     Returns:
@@ -61,8 +65,8 @@ def _single_acceptor(
     producing: list[tuple[str, Iterator[WriteSpecs]]] = []
     empty: list[tuple[str, Iterator[WriteSpecs]]] = []
     rejections: list[str] = []
-    for label, convention in candidates.items():
-        specs = iter(convention.writer(data_array))
+    for label, writer in candidates.items():
+        specs = iter(writer(data_array))
         try:
             first = next(specs)
         except LayoutMismatchError as err:
@@ -350,10 +354,11 @@ class FolderConventions(Convention):
         if folder := self._folder_for_name(name):
             relative = name.relative_to(PurePosixPath(folder)).as_posix()
             folder, specs = _single_acceptor(
-                {folder: self.conventions[folder]}, data_array.rename(relative)
+                {folder: self.conventions[folder].writer}, data_array.rename(relative)
             )
         else:
-            folder, specs = _single_acceptor(self.conventions, data_array)
+            writers = {folder: c.writer for folder, c in self.conventions.items()}
+            folder, specs = _single_acceptor(writers, data_array)
         yield from self._prefixed(folder, specs)
 
     @staticmethod
@@ -511,6 +516,12 @@ class PatternConventions(Convention):
         """
         Yield write specs from the single convention that accepts the array.
 
+        Reading keeps the first member that accepts a filename, so a member
+        whose filename an earlier member also accepts would have the file
+        read back as that member's, with other coordinates or dimensions.
+        Such a member is refused for the array, as :meth:`FilenamePattern.format`
+        refuses a filename its own pattern would read as other values.
+
         Args:
             data_array: The array to write.
 
@@ -521,11 +532,51 @@ class PatternConventions(Convention):
             LayoutMismatchError: If no convention or more than one convention
                 accepts the array.
         """
+        members = self._members
         candidates = {
-            f"{index}:{type(convention).__name__}": convention
-            for index, convention in enumerate(self.conventions)
+            f"{index}:{type(member).__name__}": partial(
+                self._read_back_by_writer, index, member
+            )
+            for index, member in enumerate(members)
         }
         _, specs = _single_acceptor(candidates, data_array)
+        yield from specs
+
+    def _read_back_by_writer(
+        self, index: int, member: Convention, data_array: xr.DataArray
+    ) -> Iterator[WriteSpecs]:
+        """
+        The member's write specs, if no earlier member would read their files.
+
+        Every spec is built before the first is yielded, so the refusal comes
+        before any file is written, when the composite still tries the others.
+
+        Args:
+            index: The member's position in reading order.
+            member: The member writing ``data_array``.
+            data_array: The array to write.
+
+        Yields:
+            The member's write specs.
+
+        Raises:
+            LayoutMismatchError: If an earlier member accepts one of the
+                filenames, besides the member's own rejections.
+        """
+        specs = list(member.writer(data_array))
+        earlier = list(enumerate(self._members[:index]))
+        for spec in specs:
+            path = Path(spec.filename)
+            for position, other in earlier:
+                if other.accepts(path):
+                    error_message = (
+                        f"The file {path.name!r} would be read by "
+                        f"{position}:{type(other).__name__}, listed before, "
+                        "so it would not read back as written. Separate the "
+                        "fields of the patterns with a character the values "
+                        "cannot contain, such as '-' or '.'."
+                    )
+                    raise LayoutMismatchError(error_message)
         yield from specs
 
     def files(self, directory: str | os.PathLike[str]) -> list[Path]:

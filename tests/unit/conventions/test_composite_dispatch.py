@@ -181,14 +181,10 @@ def test_a_relative_directory_routes_the_same(root_named_like_a_folder, monkeypa
 # (#85): reading keeps the first member that accepts a filename, so a file
 # that an earlier member also accepts would come back as that member's.
 
-xfail_shadow = pytest.mark.xfail(
-    strict=True, reason="https://github.com/fschuch/xarray-binfile/pull/97"
-)
 STEPS = StepIndexedFiles(LAYOUT, pattern="{name}{step:03d}", time_step=0.75)
 STAMPS = TimeStampedFiles(LAYOUT, pattern="{name}{time:g}")
 
 
-@xfail_shadow
 def test_a_time_stamp_read_as_a_step_is_refused():
     # ux1000 is time 1000.0 for STAMPS, but STEPS reads it first, as 750.0.
     specs = PatternConventions([STEPS, STAMPS]).writer(_series([1000.0]))
@@ -197,7 +193,6 @@ def test_a_time_stamp_read_as_a_step_is_refused():
         next(specs)
 
 
-@xfail_shadow
 def test_a_file_read_with_another_layout_is_refused():
     # Before #74 too: an x array falls through to STAMPS, and its file is
     # read by the first member, with y.
@@ -210,7 +205,6 @@ def test_a_file_read_with_another_layout_is_refused():
         next(specs)
 
 
-@xfail_shadow
 def test_a_member_whose_files_read_back_still_accepts(tmp_path):
     safe = TimeStampedFiles(LAYOUT, pattern="{name}_t{time:g}.dat")
     convention = PatternConventions([STEPS, STAMPS, safe])
@@ -221,7 +215,6 @@ def test_a_member_whose_files_read_back_still_accepts(tmp_path):
     assert convention.open(tmp_path)["time"].values.tolist() == [1000.0]
 
 
-@xfail_shadow
 def test_a_shadowed_member_no_longer_makes_the_choice_ambiguous():
     # Both members accept 750.0, but STAMPS' ux750 would be read by STEPS
     # (as 562.5), so only STEPS' own ux1000 is left.

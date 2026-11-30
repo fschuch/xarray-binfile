@@ -156,7 +156,7 @@ raw = convention.open(output_dir, stack=False)  # ux, uy, uz as on disk
 
 ### Mixed conventions in one folder
 
-When files following different conventions share a folder, for example `ux-0001.bin` next to `epsi.bin`, `PatternConventions` tries its members in order on read and keeps the first whose pattern accepts the filename, so list the most specific pattern first. On write it offers the array to every member and requires exactly one to accept it, based on dimensions and coordinates:
+When files following different conventions share a folder, for example `ux-0001.bin` next to `epsi.bin`, `PatternConventions` tries its members in order on read and keeps the first whose pattern accepts the filename, so list the most specific pattern first. On write it offers the array to every member and requires exactly one to accept it, based on dimensions and coordinates. A member is also refused when an earlier member accepts one of the filenames it would write, since reading would hand that file to the earlier member: with `"{name}{step:03d}"` listed before `"{name}{time:g}"`, time `1000.0` written as `ux1000` would read back as step 1000. A separator between the fields, as in the default patterns, keeps the members apart:
 
 ```python continuation fixture:dataset fixture:output_dir
 from xarray_binfile.conventions import PatternConventions
