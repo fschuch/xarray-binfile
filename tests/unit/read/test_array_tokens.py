@@ -60,7 +60,7 @@ def test_a_dask_graph_leaves_the_coordinates_out(path):
 
 
 def test_an_unpickled_array_still_reads(path):
-    array = pickle.loads(pickle.dumps(_array(path)))
+    array = pickle.loads(pickle.dumps(_array(path)))  # nosec B301
 
     values = np.asarray(array[xr.core.indexing.BasicIndexer((slice(0, 3),))])
 
