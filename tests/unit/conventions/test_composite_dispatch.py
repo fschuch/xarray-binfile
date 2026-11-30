@@ -174,3 +174,59 @@ def test_a_relative_directory_routes_the_same(root_named_like_a_folder, monkeypa
     dataset = convention.open("3d")
 
     assert sorted(dataset.data_vars) == ["epsi", "m", "ux"]
+
+
+# --- PatternConventions refuses files another member would read -------------
+# The cross-member form of the read-back check FilenamePattern.format makes
+# (#85): reading keeps the first member that accepts a filename, so a file
+# that an earlier member also accepts would come back as that member's.
+
+xfail_shadow = pytest.mark.xfail(
+    strict=True, reason="https://github.com/fschuch/xarray-binfile/pull/97"
+)
+STEPS = StepIndexedFiles(LAYOUT, pattern="{name}{step:03d}", time_step=0.75)
+STAMPS = TimeStampedFiles(LAYOUT, pattern="{name}{time:g}")
+
+
+@xfail_shadow
+def test_a_time_stamp_read_as_a_step_is_refused():
+    # ux1000 is time 1000.0 for STAMPS, but STEPS reads it first, as 750.0.
+    specs = PatternConventions([STEPS, STAMPS]).writer(_series([1000.0]))
+
+    with pytest.raises(LayoutMismatchError, match=r"'ux1000' would be read by 0:"):
+        next(specs)
+
+
+@xfail_shadow
+def test_a_file_read_with_another_layout_is_refused():
+    # Before #74 too: an x array falls through to STAMPS, and its file is
+    # read by the first member, with y.
+    other = StepIndexedFiles(
+        Layout({"y": np.arange(4)}, dtype="<f4"), pattern="{name}{step:03d}"
+    )
+    specs = PatternConventions([other, STAMPS]).writer(_series([1000.0]))
+
+    with pytest.raises(LayoutMismatchError, match="would be read by 0:"):
+        next(specs)
+
+
+@xfail_shadow
+def test_a_member_whose_files_read_back_still_accepts(tmp_path):
+    safe = TimeStampedFiles(LAYOUT, pattern="{name}_t{time:g}.dat")
+    convention = PatternConventions([STEPS, STAMPS, safe])
+
+    _series([1000.0]).to_dataset().binary_engine.to_file(convention.writer, tmp_path)
+
+    assert [path.name for path in tmp_path.iterdir()] == ["ux_t1000.dat"]
+    assert convention.open(tmp_path)["time"].values.tolist() == [1000.0]
+
+
+@xfail_shadow
+def test_a_shadowed_member_no_longer_makes_the_choice_ambiguous():
+    # Both members accept 750.0, but STAMPS' ux750 would be read by STEPS
+    # (as 562.5), so only STEPS' own ux1000 is left.
+    convention = PatternConventions([STEPS, STAMPS])
+
+    names = [str(spec.filename) for spec in convention.writer(_series([750.0]))]
+
+    assert names == ["ux1000"]
