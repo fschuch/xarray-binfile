@@ -137,6 +137,7 @@ def test_generated_data_matches_what_the_backend_reads(tmp_path, dtype):
 @pytest.mark.parametrize("dtype", ["U4", "M8[s]"])
 def test_other_dtypes_are_refused_by_name(dtype):
     generator = DatasetGenerator(_convention(dtype).reader)
+    paths = iter(PATHS)
 
     with pytest.raises(TypeError, match="Cannot generate random values of dtype"):
-        generator(iter(PATHS))
+        generator(paths)
