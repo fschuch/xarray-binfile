@@ -17,6 +17,27 @@ from xarray_binfile.read.file_metadata import ReadSpecs, ReadSpecsGetterProtocol
 _INTEGER_STOP = 100
 
 
+def _unit_interval(
+    rng: np.random.Generator, shape: tuple[int, ...], dtype: np.dtype
+) -> np.ndarray:
+    """
+    Draw floats uniform in ``[0, 1)`` with the precision of ``dtype``.
+
+    Args:
+        rng: The random number generator to draw from.
+        shape: Shape of the array.
+        dtype: A float or complex dtype; a complex one gives its parts' type.
+
+    Returns:
+        A random array of the native float type of ``dtype``.
+    """
+    real = np.finfo(dtype).dtype
+    # A float64 draw just below 1 rounds up to 1.0 in float16 or float32,
+    # so cap it at the largest value below 1 in the narrower type.
+    below_one = np.nextafter(real.type(1), real.type(0))
+    return np.minimum(rng.random(shape).astype(real), below_one)
+
+
 def _random_values(
     rng: np.random.Generator, shape: tuple[int, ...], dtype: np.dtype
 ) -> np.ndarray:
@@ -41,9 +62,11 @@ def _random_values(
     """
     values: np.ndarray
     if dtype.kind == "f":
-        values = rng.random(shape)
+        values = _unit_interval(rng, shape, dtype)
     elif dtype.kind == "c":
-        values = rng.random(shape) + 1j * rng.random(shape)
+        values = _unit_interval(rng, shape, dtype) + 1j * _unit_interval(
+            rng, shape, dtype
+        )
     elif dtype.kind in "iu":
         values = rng.integers(0, _INTEGER_STOP, shape)
     elif dtype.kind == "b":

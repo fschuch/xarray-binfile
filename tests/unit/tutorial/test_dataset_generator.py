@@ -151,9 +151,6 @@ class _AlmostOne:
         return np.full(shape, np.nextafter(1.0, 0.0))
 
 
-@pytest.mark.xfail(
-    strict=True, reason="https://github.com/fschuch/xarray-binfile/pull/96"
-)
 @pytest.mark.parametrize("dtype", ["<f2", "<f4", ">f4", "<c8"])
 def test_floats_rounded_to_a_smaller_dtype_stay_below_one(dtype):
     # Cast to float16 or float32, a float64 draw near 1 rounds up to 1.0.
