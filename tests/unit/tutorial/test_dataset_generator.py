@@ -23,16 +23,11 @@ from xarray_binfile.tutorial import DatasetGenerator
 
 PATHS = [Path("ux-0000.bin"), Path("ux-0001.bin")]
 
-xfail_72 = pytest.mark.xfail(
-    strict=True, reason="https://github.com/fschuch/xarray-binfile/issues/72"
-)
-
 
 def _convention(dtype="<f4", **kwargs):
     return StepIndexedFiles(Layout({"x": np.arange(4)}, dtype=dtype, **kwargs))
 
 
-@xfail_72
 def test_fresh_generators_give_the_same_data():
     reader = _convention().reader
 
@@ -42,14 +37,12 @@ def test_fresh_generators_give_the_same_data():
     xr.testing.assert_identical(first, second)
 
 
-@xfail_72
 def test_each_call_gives_the_same_data():
     generator = DatasetGenerator(_convention().reader)
 
     xr.testing.assert_identical(generator(iter(PATHS)), generator(iter(PATHS)))
 
 
-@xfail_72
 def test_the_seed_changes_the_data():
     reader = _convention().reader
 
@@ -59,7 +52,6 @@ def test_the_seed_changes_the_data():
     assert not first.equals(second)
 
 
-@xfail_72
 def test_a_generator_can_be_given_as_seed():
     reader = _convention().reader
 
@@ -74,29 +66,28 @@ def test_a_generator_can_be_given_as_seed():
     [
         pytest.param("<f4", id="f4"),
         pytest.param("<f8", id="f8"),
-        pytest.param(">f4", id="big-f4", marks=xfail_72),
-        pytest.param(">f8", id="big-f8", marks=xfail_72),
-        pytest.param("<f2", id="f2", marks=xfail_72),
-        pytest.param("<c8", id="c8", marks=xfail_72),
-        pytest.param("<i4", id="i4", marks=xfail_72),
-        pytest.param(">i8", id="big-i8", marks=xfail_72),
-        pytest.param("i1", id="i1", marks=xfail_72),
-        pytest.param("u1", id="u1", marks=xfail_72),
-        pytest.param("?", id="bool", marks=xfail_72),
+        pytest.param(">f4", id="big-f4"),
+        pytest.param(">f8", id="big-f8"),
+        pytest.param("<f2", id="f2"),
+        pytest.param("<c8", id="c8"),
+        pytest.param("<i4", id="i4"),
+        pytest.param(">i8", id="big-i8"),
+        pytest.param("i1", id="i1"),
+        pytest.param("u1", id="u1"),
+        pytest.param("?", id="bool"),
     ],
 )
 def test_any_dtype_is_generated(dtype):
     dataset = DatasetGenerator(_convention(dtype).reader)(iter(PATHS))
 
     values = dataset["ux"].values
-    assert values.dtype == np.dtype(dtype)
+    # In native byte order, as the backend reads files.
+    assert values.dtype == np.dtype(dtype).newbyteorder("=")
     # Not a constant array, so integers are not all zeros.
     assert len(np.unique(values)) > 1
 
 
-@pytest.mark.parametrize(
-    "dtype", ["<f4", "<f8", pytest.param("<c16", marks=xfail_72)]
-)
+@pytest.mark.parametrize("dtype", ["<f4", "<f8", "<c16"])
 def test_floats_are_in_the_unit_interval(dtype):
     dataset = DatasetGenerator(_convention(dtype).reader)(iter(PATHS))
 
@@ -109,9 +100,9 @@ def test_floats_are_in_the_unit_interval(dtype):
 @pytest.mark.parametrize(
     "dtype",
     [
-        pytest.param("<i4", marks=xfail_72),
-        pytest.param("i1", marks=xfail_72),
-        pytest.param("u1", marks=xfail_72),
+        "<i4",
+        "i1",
+        "u1",
     ],
 )
 def test_integers_are_small_and_not_negative(dtype):
@@ -121,9 +112,11 @@ def test_integers_are_small_and_not_negative(dtype):
     assert ((values >= 0) & (values < 100)).all()
 
 
-@xfail_72
-def test_attrs_match_the_backend(tmp_path):
-    convention = _convention(coord_attrs={"x": {"units": "m"}})
+@pytest.mark.parametrize("dtype", ["<f4", ">i4", "?"])
+def test_generated_data_matches_what_the_backend_reads(tmp_path, dtype):
+    # Integers and booleans keep their dtype across time steps, as they do
+    # when open_mfdataset reads the files back.
+    convention = _convention(dtype, coord_attrs={"x": {"units": "m"}})
 
     def reader(path):
         return replace(convention.reader(path), attrs={"case": "demo"})
@@ -139,3 +132,11 @@ def test_attrs_match_the_backend(tmp_path):
     assert generated["ux"].attrs == {}
     assert generated["x"].attrs == {"units": "m"}
     xr.testing.assert_identical(generated, read)
+
+
+@pytest.mark.parametrize("dtype", ["U4", "M8[s]"])
+def test_other_dtypes_are_refused_by_name(dtype):
+    generator = DatasetGenerator(_convention(dtype).reader)
+
+    with pytest.raises(TypeError, match="Cannot generate random values of dtype"):
+        generator(iter(PATHS))
