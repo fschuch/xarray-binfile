@@ -20,6 +20,7 @@ import xarray as xr
 
 from xarray_binfile.conventions import Layout, StepIndexedFiles
 from xarray_binfile.tutorial import DatasetGenerator
+from xarray_binfile.tutorial.dataset_generator import _random_values
 
 PATHS = [Path("ux-0000.bin"), Path("ux-0001.bin")]
 
@@ -141,3 +142,22 @@ def test_other_dtypes_are_refused_by_name(dtype):
 
     with pytest.raises(TypeError, match="Cannot generate random values of dtype"):
         generator(paths)
+
+
+class _AlmostOne:
+    """A generator whose every draw is the largest float64 below 1."""
+
+    def random(self, shape):
+        return np.full(shape, np.nextafter(1.0, 0.0))
+
+
+@pytest.mark.xfail(
+    strict=True, reason="https://github.com/fschuch/xarray-binfile/pull/96"
+)
+@pytest.mark.parametrize("dtype", ["<f2", "<f4", ">f4", "<c8"])
+def test_floats_rounded_to_a_smaller_dtype_stay_below_one(dtype):
+    # Cast to float16 or float32, a float64 draw near 1 rounds up to 1.0.
+    values = _random_values(_AlmostOne(), (3,), np.dtype(dtype))
+
+    for part in (values.real, values.imag):
+        assert (part < 1).all()
