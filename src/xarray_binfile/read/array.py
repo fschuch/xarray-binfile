@@ -2,6 +2,8 @@
 Defines a backend array for reading binary files in Xarray.
 """
 
+from typing import Any
+
 import numpy as np
 import xarray as xr
 from xarray.backends import BackendArray
@@ -37,8 +39,15 @@ class BinaryEngineBackendArray(BackendArray):
     """
     Backend array for reading binary files in Xarray.
 
+    It keeps only what a read needs, not the whole ``ReadSpecs``: Dask
+    pickles the array into every task that reads the file, and the
+    coordinates, which can be larger than the data, belong to the Dataset
+    built by :func:`backend_dataset`.
+
     Attributes:
-        metadata: Metadata describing the binary file.
+        filepath: Path to the binary file.
+        file_dtype: Data type of the file, in its byte order on disk.
+        order: Memory layout of the file, ``"C"`` or ``"F"``.
         dtype: Data type of the array in memory, in native byte order.
         shape: Shape of the array.
     """
@@ -55,17 +64,44 @@ class BinaryEngineBackendArray(BackendArray):
                 from the metadata shape and dtype.
             FileNotFoundError: If the binary file does not exist.
         """
-        self.metadata = metadata
+        self.filepath = metadata.filepath
+        self.file_dtype = np.dtype(metadata.dtype)
+        self.order = metadata.order
 
         # Attributes required by BackendArray. Values are returned in the
         # machine's byte order, as xarray's netCDF and zarr backends do;
-        # ``metadata.dtype`` keeps the byte order on disk for the reads.
-        self.dtype = np.dtype(self.metadata.dtype).newbyteorder("=")
-        self.shape = self.metadata.shape
+        # ``file_dtype`` keeps the byte order on disk for the reads.
+        self.dtype = self.file_dtype.newbyteorder("=")
+        self.shape = metadata.shape
 
-        self._validate_file_size()
+        stat = self.filepath.stat()
+        self._validate_file_size(stat.st_size)
+        # The file as it was when the array was built, for the token.
+        self._file_state = (stat.st_mtime_ns, stat.st_size)
 
-    def _validate_file_size(self) -> None:
+    def __dask_tokenize__(self) -> tuple[Any, ...]:
+        """
+        Identify the data for Dask by the file and how it is read.
+
+        The token covers the path, the dtype on disk, the shape and the
+        order, plus the file's modification time (in nanoseconds) and size
+        when the array was built, so an array built after the file is
+        rewritten gets another token. Coordinates are left out: they label
+        the data, they do not change what is read.
+
+        Returns:
+            The values Dask hashes into the token.
+        """
+        return (
+            type(self).__name__,
+            str(self.filepath),
+            self.file_dtype.str,
+            self.shape,
+            self.order,
+            *self._file_state,
+        )
+
+    def _validate_file_size(self, actual_bytes: int) -> None:
         """
         Ensure the file size matches the metadata shape and dtype.
 
@@ -75,14 +111,16 @@ class BinaryEngineBackendArray(BackendArray):
         order, or a shape with the same number of elements (two dimensions
         swapped, for example), which still read as garbage.
 
+        Args:
+            actual_bytes: The size of the file.
+
         Raises:
             ValueError: If the file size does not match the expected size.
         """
         expected_bytes = int(np.prod(self.shape, dtype=np.int64)) * self.dtype.itemsize
-        actual_bytes = self.metadata.filepath.stat().st_size
         if actual_bytes != expected_bytes:
             error_message = (
-                f"Size mismatch for {self.metadata.filepath}: file has "
+                f"Size mismatch for {self.filepath}: file has "
                 f"{actual_bytes} bytes, but the read specs expect "
                 f"{expected_bytes} bytes (shape {self.shape}, dtype {self.dtype}). "
                 "Check the shape and dtype declared by the read specs getter."
@@ -101,7 +139,7 @@ class BinaryEngineBackendArray(BackendArray):
         """
         return indexing.explicit_indexing_adapter(
             key=key,
-            shape=self.metadata.shape,
+            shape=self.shape,
             indexing_support=indexing.IndexingSupport.BASIC,
             raw_indexing_method=self._raw_indexing_method,
         )
@@ -116,7 +154,7 @@ class BinaryEngineBackendArray(BackendArray):
         Returns:
             The data read from the binary file.
         """
-        with open(self.metadata.filepath, "rb") as file:
+        with open(self.filepath, "rb") as file:
             return self._read_binary_at_slices(file, key)
 
     def _is_sliced(self, key: tuple[slice | int, ...]) -> bool:
@@ -130,10 +168,7 @@ class BinaryEngineBackendArray(BackendArray):
             True if the key is a slice, False otherwise.
         """
 
-        return any(
-            _is_coord_sliced(s, k)
-            for k, s in zip(key, self.metadata.shape, strict=True)
-        )
+        return any(_is_coord_sliced(s, k) for k, s in zip(key, self.shape, strict=True))
 
     def _wrap_numpy_fromfile(self, file) -> np.typing.NDArray:
         """
@@ -147,11 +182,9 @@ class BinaryEngineBackendArray(BackendArray):
         """
         # ``astype`` copies only when the file is not in native byte order.
         return (
-            np.fromfile(
-                file, dtype=self.metadata.dtype, count=np.prod(self.metadata.shape)
-            )
+            np.fromfile(file, dtype=self.file_dtype, count=np.prod(self.shape))
             .astype(self.dtype, copy=False)
-            .reshape(self.metadata.shape, order=self.metadata.order)
+            .reshape(self.shape, order=self.order)
         )
 
     def _wrap_numpy_memmap(
@@ -178,10 +211,10 @@ class BinaryEngineBackendArray(BackendArray):
         """
         memory_map = np.memmap(
             file,
-            dtype=self.metadata.dtype,
+            dtype=self.file_dtype,
             mode="r",
-            shape=self.metadata.shape,
-            order=self.metadata.order,
+            shape=self.shape,
+            order=self.order,
         )
         # np.array copies (np.asarray would return a view of the mapped file),
         # converting to native byte order in that same copy.
@@ -209,21 +242,25 @@ class BinaryEngineBackendArray(BackendArray):
         # slower read instead of the wrong data.
         return self._wrap_numpy_fromfile(file)[key]
 
-    def get_xarray_dataset(self) -> xr.Dataset:
-        """
-        Converts the backend array to an Xarray Dataset.
 
-        Returns:
-            The Xarray Dataset representation of the backend array.
-        """
-        return coordinates_dataset(self.metadata).assign(
-            {
-                self.metadata.name: (
-                    self.metadata.dims,
-                    indexing.LazilyIndexedArray(self),
-                )
-            }
-        )
+def backend_dataset(metadata: ReadSpecs) -> xr.Dataset:
+    """
+    The Dataset a file describes, with its variable read lazily.
+
+    Args:
+        metadata: The read specs of the file.
+
+    Returns:
+        A Dataset with the coordinates and attributes from the read specs and
+        one variable backed by a :class:`BinaryEngineBackendArray`.
+
+    Raises:
+        ValueError: If the file size does not match the size expected from
+            the read specs.
+        FileNotFoundError: If the binary file does not exist.
+    """
+    array = indexing.LazilyIndexedArray(BinaryEngineBackendArray(metadata))
+    return coordinates_dataset(metadata).assign({metadata.name: (metadata.dims, array)})
 
 
 def coordinates_dataset(metadata: ReadSpecs) -> xr.Dataset:
