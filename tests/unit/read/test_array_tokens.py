@@ -23,10 +23,6 @@ import xarray as xr
 from xarray_binfile.read.array import BinaryEngineBackendArray
 from xarray_binfile.read.file_metadata import ReadSpecs
 
-xfail_75 = pytest.mark.xfail(
-    strict=True, reason="https://github.com/fschuch/xarray-binfile/issues/75"
-)
-
 SIZE = 100_000
 COORDS = {"x": np.linspace(0, 1, SIZE)}
 
@@ -49,12 +45,10 @@ def _array(path, **kwargs):
 # --- Size ---------------------------------------------------------------------
 
 
-@xfail_75
 def test_a_pickled_array_leaves_the_coordinates_out(path):
     assert len(pickle.dumps(_array(path))) < 1_000
 
 
-@xfail_75
 def test_a_dask_graph_leaves_the_coordinates_out(path):
     dataset = xr.open_dataset(
         path, engine="binfile", read_specs_getter=_specs, chunks={}
@@ -80,7 +74,6 @@ def test_the_same_file_gives_the_same_token(path):
     assert dask.base.tokenize(_array(path)) == dask.base.tokenize(_array(path))
 
 
-@xfail_75
 def test_a_rewritten_file_gives_another_token(path):
     before = dask.base.tokenize(_array(path))
     np.zeros(SIZE, dtype="<f4").tofile(path)
@@ -98,7 +91,6 @@ def test_the_token_is_taken_when_the_array_is_built(path):
     assert dask.base.tokenize(array) == before
 
 
-@xfail_75
 def test_the_token_does_not_depend_on_the_coordinates(path):
     # The coordinates label the data; they do not change what is read.
     other = {"x": np.arange(SIZE)}

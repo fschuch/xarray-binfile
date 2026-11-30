@@ -4,7 +4,11 @@ import numpy as np
 import pytest
 from xarray.core.indexing import BasicIndexer, OuterIndexer, VectorizedIndexer
 
-from xarray_binfile.read.array import BinaryEngineBackendArray, _is_coord_sliced
+from xarray_binfile.read.array import (
+    BinaryEngineBackendArray,
+    _is_coord_sliced,
+    backend_dataset,
+)
 from xarray_binfile.read.file_metadata import ReadSpecs, ReadSpecsGetterProtocol
 from xarray_binfile.typing import AttributesLike, CoordsLike, DTypeLike
 
@@ -254,7 +258,7 @@ class TestArrayBenchmark:
     # loaded data independent of the file (issue #61).
     @pytest.mark.limit_memory("160 MB")
     def test_read_array__numpy_memmap(self, file_path, array, write_array, benchmark):
-        keys = tuple(slice(None) for _ in array.metadata.shape)
+        keys = tuple(slice(None) for _ in array.shape)
 
         def helper():
             with open(file_path, "rb") as file:
@@ -283,17 +287,13 @@ class TestMemoryOrder:
 
     def test_whole_read_honours_fortran_order(self, fortran_file):
         file_path, values = fortran_file
-        dataset = BinaryEngineBackendArray(
-            self._specs(file_path, "F")
-        ).get_xarray_dataset()
+        dataset = backend_dataset(self._specs(file_path, "F"))
 
         np.testing.assert_array_equal(dataset["ux"].values, values)
 
     def test_sliced_read_honours_fortran_order(self, fortran_file):
         file_path, values = fortran_file
-        dataset = BinaryEngineBackendArray(
-            self._specs(file_path, "F")
-        ).get_xarray_dataset()
+        dataset = backend_dataset(self._specs(file_path, "F"))
 
         np.testing.assert_array_equal(
             dataset["ux"].isel(x=1, z=slice(1, 3)).values, values[1, :, 1:3]
@@ -307,7 +307,7 @@ class TestMemoryOrder:
             coords={"z": range(4), "y": range(3), "x": range(2)},
             name="ux",
         )
-        dataset = BinaryEngineBackendArray(specs).get_xarray_dataset()
+        dataset = backend_dataset(specs)
 
         np.testing.assert_array_equal(dataset["ux"].transpose("x", "y", "z"), values)
 
@@ -323,7 +323,7 @@ def test_coord_attrs_are_attached(tmp_path):
         coord_attrs={"x": {"units": "m", "long_name": "streamwise"}},
     )
 
-    dataset = BinaryEngineBackendArray(specs).get_xarray_dataset()
+    dataset = backend_dataset(specs)
 
     assert dataset["x"].attrs == {"units": "m", "long_name": "streamwise"}
     assert dataset["y"].attrs == {}
@@ -340,7 +340,7 @@ def test_coord_attrs_ignore_coordinates_the_file_does_not_have(tmp_path):
         coord_attrs={"x": {"units": "m"}, "time": {"units": "s"}},
     )
 
-    dataset = BinaryEngineBackendArray(specs).get_xarray_dataset()
+    dataset = backend_dataset(specs)
 
     assert dataset["x"].attrs == {"units": "m"}
     assert "time" not in dataset.coords

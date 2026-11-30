@@ -14,7 +14,7 @@ from typing import Any
 from xarray import Dataset
 from xarray.backends import BackendEntrypoint
 
-from xarray_binfile.read.array import BinaryEngineBackendArray, coordinates_dataset
+from xarray_binfile.read.array import backend_dataset, coordinates_dataset
 from xarray_binfile.read.file_metadata import ReadSpecsGetterProtocol
 
 
@@ -87,9 +87,7 @@ class RawBinaryEntrypoint(BackendEntrypoint):
             # the others, as a netCDF file keeps its dimensions.
             dataset = coordinates_dataset(file_metadata)
         else:
-            dataset = BinaryEngineBackendArray(
-                metadata=file_metadata
-            ).get_xarray_dataset()
+            dataset = backend_dataset(file_metadata)
         # Each read opens and closes its own file handle, so there is nothing
         # to release; xarray still calls the closer of every Dataset it combines.
         dataset.set_close(lambda: None)
