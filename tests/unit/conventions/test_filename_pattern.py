@@ -115,6 +115,27 @@ def test_zero_filled_scientific_notation_keeps_a_name_ending_in_a_digit(spec):
     assert pattern.parse(filename) == {"name": "phi1", "time": 1.5}
 
 
+@pytest.mark.xfail(strict=True, reason="#101 review: 0* takes the name's zero")
+@pytest.mark.parametrize("spec", ["01.3e", "09.3e", "012e"])
+def test_a_width_that_never_pads_keeps_a_name_ending_in_zero(spec):
+    # ``e`` writes at least 9 characters with 3 decimals, 12 with 6, so these
+    # widths add no zeros and the name keeps its own.
+    pattern = FilenamePattern(f"{{name}}{{time:{spec}}}")
+
+    filename = pattern.format(name="phi0", time=1.5)
+
+    assert pattern.parse(filename) == {"name": "phi0", "time": 1.5}
+
+
+def test_a_width_that_pads_refuses_a_name_ending_in_zero():
+    # As with zero-filled integers, the zeros of the name and of the fill
+    # cannot be told apart without a separator.
+    pattern = FilenamePattern("{name}{time:012.3e}")
+
+    with pytest.raises(ValueError, match="read back as"):
+        pattern.format(name="phi0", time=1.5)
+
+
 @pytest.mark.parametrize("spec", ["08.3f", "08g", "04d"])
 @pytest.mark.parametrize("value", [1, -1, 12345])
 def test_other_zero_filled_widths_read_back(spec, value):
