@@ -89,6 +89,7 @@ def test_validate_names_a_bare_string_extra_dim_whole(layout):
 
 def test_validate_names_extra_dims_given_as_an_iterator(layout):
     array = xr.DataArray(np.zeros((3, 4)), dims=("x", "y"))
+    extra_dims = iter(["time"])
 
     with pytest.raises(LayoutMismatchError, match=r"plus \('time',\)"):
-        layout.validate(array, extra_dims=iter(["time"]))
+        layout.validate(array, extra_dims=extra_dims)
