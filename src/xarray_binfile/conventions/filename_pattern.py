@@ -68,7 +68,9 @@ def _float_regex(kind: str, precision: str | None, *, zero_fill: bool = False) -
         decimals = rf"\d{{{precision}}}" if precision else r"\d{6}"
         return rf"{_SIGN}\d+\.{decimals}"
     if kind == "e":
-        leading = r"\d+" if zero_fill else r"\d"
+        # One significant digit, after the zeros the fill adds, so a name
+        # ending in a digit keeps it (``phi1`` + ``1.500e+00``).
+        leading = r"0*\d" if zero_fill else r"\d"
         return rf"{_SIGN}{leading}(?:\.\d+)?[eE][-+]\d+"
     return rf"{_SIGN}(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 

@@ -105,7 +105,6 @@ def test_zero_filled_scientific_notation_reads_back(spec, time):
     assert pattern.parse(filename) == {"time": float(f"{time:{spec}}")}
 
 
-@pytest.mark.xfail(strict=True, reason="#101 review: \\d+ takes the name's digit")
 @pytest.mark.parametrize("spec", ["01.3e", "012.3e"])
 def test_zero_filled_scientific_notation_keeps_a_name_ending_in_a_digit(spec):
     # The mantissa has one significant digit; only zeros may come before it.
