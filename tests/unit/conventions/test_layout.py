@@ -68,3 +68,30 @@ def test_validate_accepts_dimension_without_coordinate(layout):
     array = xr.DataArray(np.zeros((3, 4)), dims=("x", "y"))
 
     layout.validate(array)
+
+
+# A bare string is one dimension name, as in ``Convention.open(variables=...)``
+# (https://github.com/fschuch/xarray-binfile/issues/76).
+
+
+@pytest.mark.xfail(strict=True, reason="#76: 'time' is read as {t, i, m, e}")
+def test_validate_takes_a_bare_string_as_one_extra_dim(layout):
+    array = xr.DataArray(np.zeros((3, 4, 2)), dims=("x", "y", "time"))
+
+    layout.validate(array, extra_dims="time")
+
+
+@pytest.mark.xfail(strict=True, reason="#76: 'time' is shown as its characters")
+def test_validate_names_a_bare_string_extra_dim_whole(layout):
+    array = xr.DataArray(np.zeros((3, 4)), dims=("x", "y"))
+
+    with pytest.raises(LayoutMismatchError, match=r"plus \('time',\)"):
+        layout.validate(array, extra_dims="time")
+
+
+@pytest.mark.xfail(strict=True, reason="#76: the message reads the iterator again")
+def test_validate_names_extra_dims_given_as_an_iterator(layout):
+    array = xr.DataArray(np.zeros((3, 4)), dims=("x", "y"))
+
+    with pytest.raises(LayoutMismatchError, match=r"plus \('time',\)"):
+        layout.validate(array, extra_dims=iter(["time"]))
