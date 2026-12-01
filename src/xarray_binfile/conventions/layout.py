@@ -72,7 +72,7 @@ class Layout:
         self,
         data_array: xr.DataArray,
         *,
-        extra_dims: Iterable[str] = (),
+        extra_dims: str | Iterable[str] = (),
         check_coords: bool = True,
     ) -> None:
         """
@@ -80,8 +80,10 @@ class Layout:
 
         Args:
             data_array: The array about to be written.
-            extra_dims: Dimensions the array may have on top of the layout
-                dimensions, typically the dimension that is split across files.
+            extra_dims: Dimension name or names the array may have on top of
+                the layout dimensions, typically the dimension that is split
+                across files. A bare string is one name, as in
+                ``Convention.open(variables=...)``.
             check_coords: Also require the coordinate values to be equal, not
                 only the dimension names and sizes.
 
@@ -89,12 +91,13 @@ class Layout:
             LayoutMismatchError: If the dimensions, sizes or coordinate values
                 of ``data_array`` differ from the layout.
         """
-        expected = set(self.dims) | set(extra_dims)
+        extra = (extra_dims,) if isinstance(extra_dims, str) else tuple(extra_dims)
+        expected = set(self.dims) | set(extra)
         actual = set(data_array.dims)
         if expected != actual:
             error_message = (
                 f"Dimension mismatch: the array has dims {tuple(data_array.dims)} "
-                f"but the layout expects {self.dims} plus {tuple(extra_dims)}."
+                f"but the layout expects {self.dims} plus {extra}."
             )
             raise LayoutMismatchError(error_message)
         for dim, expected_values in self.coords.items():
