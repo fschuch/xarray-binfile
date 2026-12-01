@@ -95,7 +95,6 @@ def test_any_identifier_is_a_field_name(name):
 # (https://github.com/fschuch/xarray-binfile/issues/76).
 
 
-@pytest.mark.xfail(strict=True, reason="#76: one digit is expected before '.'")
 @pytest.mark.parametrize("spec", ["012.3e", "012.3E", "016e"])
 @pytest.mark.parametrize("time", [1.5, -1.5, 12345.678])
 def test_zero_filled_scientific_notation_reads_back(spec, time):
@@ -116,7 +115,6 @@ def test_other_zero_filled_widths_read_back(spec, value):
     assert pattern.parse(filename) == {"value": type(value)(float(f"{value:{spec}}"))}
 
 
-@pytest.mark.xfail(strict=True, reason="#76: spaces fail at format time, per value")
 @pytest.mark.parametrize("spec", ["12.3e", "8.3f", "8g", "4d"])
 def test_space_padded_widths_are_rejected(spec):
     with pytest.raises(ValueError, match="zero-fill"):

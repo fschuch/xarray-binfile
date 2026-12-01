@@ -49,13 +49,15 @@ def _int_regex(width: int, *, exact_width: bool = False) -> str:
     return rf"(?:\d{{{width}{bound}}}|[-+]\d{{{max(width - 1, 1)}{bound}}})"
 
 
-def _float_regex(kind: str, precision: str | None) -> str:
+def _float_regex(kind: str, precision: str | None, *, zero_fill: bool = False) -> str:
     """
     Regex fragment for a float written with the ``f``, ``e`` or ``g`` kinds.
 
     Args:
         kind: Lower-case presentation type.
         precision: Digits after the decimal point, or ``None`` when omitted.
+        zero_fill: Whether a zero-fill width is declared. ``e`` then writes
+            leading zeros before its single digit (``0001.500e+00``).
 
     Returns:
         The regex fragment.
@@ -66,7 +68,8 @@ def _float_regex(kind: str, precision: str | None) -> str:
         decimals = rf"\d{{{precision}}}" if precision else r"\d{6}"
         return rf"{_SIGN}\d+\.{decimals}"
     if kind == "e":
-        return rf"{_SIGN}\d(?:\.\d+)?[eE][-+]\d+"
+        leading = r"\d+" if zero_fill else r"\d"
+        return rf"{_SIGN}{leading}(?:\.\d+)?[eE][-+]\d+"
     return rf"{_SIGN}(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 
 
@@ -83,16 +86,29 @@ def _field_regex(spec: str, *, exact_width: bool = False) -> tuple[str, type]:
         used to convert matched text back into a Python value.
 
     Raises:
-        ValueError: If ``spec`` is not supported.
+        ValueError: If ``spec`` is not supported, or declares a width without
+            zero-fill (``{step:4d}``), which pads with spaces.
     """
     if spec in ("", "s"):
         return _STRING_FIELD, str
+    match = _INT_SPEC.match(spec) or _FLOAT_SPEC.match(spec)
+    if match and int(match.group("width") or 0) and not match.group("fill"):
+        error_message = (
+            f"Unsupported format specification {spec!r}: a width without "
+            "zero-fill pads with spaces, which filenames should not carry, and "
+            "only some values would be written. Use zero-fill instead, such as "
+            f"{'0' + spec!r}."
+        )
+        raise ValueError(error_message)
     if int_match := _INT_SPEC.match(spec):
         width = int(int_match.group("width") or 0)
         return _int_regex(width, exact_width=exact_width), int
     if float_match := _FLOAT_SPEC.match(spec):
         kind = float_match.group("kind").lower()
-        return _float_regex(kind, float_match.group("precision")), float
+        zero_fill = bool(float_match.group("fill"))
+        return _float_regex(
+            kind, float_match.group("precision"), zero_fill=zero_fill
+        ), float
     error_message = (
         f"Unsupported format specification {spec!r}. Supported specifications are "
         "plain strings (``{name}``), integers with optional zero-fill "
@@ -127,7 +143,11 @@ class FilenamePattern:
       ``exact_width=True`` to match exactly the declared width instead, so
       ``phi1000`` reads as ``phi1`` + ``000``, and steps wider than the
       template are refused instead.
-    - ``{time:.3f}``, ``{time:f}``, ``{time:e}``, ``{time:g}``: a float.
+    - ``{time:.3f}``, ``{time:f}``, ``{time:e}``, ``{time:g}``: a float,
+      optionally zero-filled (``{time:012.3e}``).
+
+    A width pads with spaces unless it starts with ``0``, so ``{step:4d}``
+    is refused: use ``{step:04d}``.
 
     :meth:`format` refuses any filename that :meth:`parse` would read back as
     other field values, such as ``phi1`` at ``0.25`` written as ``phi10.250``
