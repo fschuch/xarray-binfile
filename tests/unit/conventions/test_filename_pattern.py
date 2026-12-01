@@ -91,6 +91,38 @@ def test_any_identifier_is_a_field_name(name):
     assert pattern.parse(pattern.format(**{name: "u"})) == {name: "u"}
 
 
+# A width pads with zeros only after ``0``; otherwise it pads with spaces
+# (https://github.com/fschuch/xarray-binfile/issues/76).
+
+
+@pytest.mark.xfail(strict=True, reason="#76: one digit is expected before '.'")
+@pytest.mark.parametrize("spec", ["012.3e", "012.3E", "016e"])
+@pytest.mark.parametrize("time", [1.5, -1.5, 12345.678])
+def test_zero_filled_scientific_notation_reads_back(spec, time):
+    pattern = FilenamePattern(f"u-{{time:{spec}}}.bin")
+
+    filename = pattern.format(time=time)
+
+    assert pattern.parse(filename) == {"time": float(f"{time:{spec}}")}
+
+
+@pytest.mark.parametrize("spec", ["08.3f", "08g", "04d"])
+@pytest.mark.parametrize("value", [1, -1, 12345])
+def test_other_zero_filled_widths_read_back(spec, value):
+    pattern = FilenamePattern(f"u-{{value:{spec}}}.bin")
+
+    filename = pattern.format(value=value)
+
+    assert pattern.parse(filename) == {"value": type(value)(float(f"{value:{spec}}"))}
+
+
+@pytest.mark.xfail(strict=True, reason="#76: spaces fail at format time, per value")
+@pytest.mark.parametrize("spec", ["12.3e", "8.3f", "8g", "4d"])
+def test_space_padded_widths_are_rejected(spec):
+    with pytest.raises(ValueError, match="zero-fill"):
+        FilenamePattern(f"u-{{value:{spec}}}.bin")
+
+
 @given(name=NAMES, step=STEPS)
 def test_step_roundtrip(name, step):
     pattern = FilenamePattern("{name}-{step:04d}.bin")
