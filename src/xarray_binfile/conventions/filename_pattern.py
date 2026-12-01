@@ -174,8 +174,10 @@ class FilenamePattern:
         Derive ``fields``, ``regex`` and the field types from ``template``.
 
         Raises:
-            ValueError: If the template has no fields, repeats a field, uses a
-                conversion flag (``!r``), or uses an unsupported specification.
+            ValueError: If the template has no fields, has a field whose name
+                is not an identifier (``{0}``, ``{a.b}``), repeats a field,
+                uses a conversion flag (``!r``), or uses an unsupported
+                specification.
         """
         parts: list[str] = []
         fields: list[str] = []
@@ -189,6 +191,16 @@ class FilenamePattern:
                 error_message = (
                     f"Invalid template {self.template!r}: every field must be "
                     "named and conversion flags such as '!r' are not supported."
+                )
+                raise ValueError(error_message)
+            if not name.isidentifier():
+                # Fields become regex group names, and ``str.format`` reads
+                # ``{0}``, ``{a.b}`` and ``{a[0]}`` as positions, attributes
+                # and indices, not as names.
+                error_message = (
+                    f"Invalid template {self.template!r}: field {name!r} is not "
+                    "a valid name; field names must be identifiers, such as "
+                    "'name' or 'step'."
                 )
                 raise ValueError(error_message)
             if name in types:

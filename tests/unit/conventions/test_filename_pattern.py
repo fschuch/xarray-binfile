@@ -65,6 +65,32 @@ def test_invalid_templates_are_rejected(template):
         FilenamePattern(template)
 
 
+# Field names become regex group names, so they must be identifiers
+# (https://github.com/fschuch/xarray-binfile/issues/76).
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        pytest.param("{0}-{step:04d}.bin", id="positional"),
+        pytest.param("{a.b}.bin", id="attribute"),
+        pytest.param("{a[0]}.bin", id="index"),
+        pytest.param("{a b}.bin", id="space"),
+        pytest.param("{1x}.bin", id="leading-digit"),
+    ],
+)
+def test_field_names_must_be_identifiers(template):
+    with pytest.raises(ValueError, match="must be identifiers"):
+        FilenamePattern(template)
+
+
+@pytest.mark.parametrize("name", ["é", "class", "_x1"])
+def test_any_identifier_is_a_field_name(name):
+    pattern = FilenamePattern(f"{{{name}}}.bin")
+
+    assert pattern.parse(pattern.format(**{name: "u"})) == {name: "u"}
+
+
 @given(name=NAMES, step=STEPS)
 def test_step_roundtrip(name, step):
     pattern = FilenamePattern("{name}-{step:04d}.bin")
