@@ -49,15 +49,16 @@ def _int_regex(width: int, *, exact_width: bool = False) -> str:
     return rf"(?:\d{{{width}{bound}}}|[-+]\d{{{max(width - 1, 1)}{bound}}})"
 
 
-def _float_regex(kind: str, precision: str | None, *, zero_fill: bool = False) -> str:
+def _float_regex(kind: str, precision: str | None, *, fill_width: int = 0) -> str:
     """
     Regex fragment for a float written with the ``f``, ``e`` or ``g`` kinds.
 
     Args:
         kind: Lower-case presentation type.
         precision: Digits after the decimal point, or ``None`` when omitted.
-        zero_fill: Whether a zero-fill width is declared. ``e`` then writes
-            leading zeros before its single digit (``0001.500e+00``).
+        fill_width: The zero-fill width declared, 0 if none. ``e`` writes
+            leading zeros before its single digit (``0001.500e+00``) when the
+            width is longer than its shortest output.
 
     Returns:
         The regex fragment.
@@ -69,8 +70,12 @@ def _float_regex(kind: str, precision: str | None, *, zero_fill: bool = False) -
         return rf"{_SIGN}\d+\.{decimals}"
     if kind == "e":
         # One significant digit, after the zeros the fill adds, so a name
-        # ending in a digit keeps it (``phi1`` + ``1.500e+00``).
-        leading = r"0*\d" if zero_fill else r"\d"
+        # ending in a digit keeps it (``phi1`` + ``1.500e+00``). The fill
+        # adds zeros only past the shortest output, ``d.ddde+00`` (or
+        # ``de+00`` with no decimals); below it a name keeps its zeros too.
+        places = 6 if precision is None else int(precision)
+        shortest = 1 + (places + 1 if places else 0) + len("e+00")
+        leading = r"0*\d" if fill_width > shortest else r"\d"
         return rf"{_SIGN}{leading}(?:\.\d+)?[eE][-+]\d+"
     return rf"{_SIGN}(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 
@@ -107,9 +112,10 @@ def _field_regex(spec: str, *, exact_width: bool = False) -> tuple[str, type]:
         return _int_regex(width, exact_width=exact_width), int
     if float_match := _FLOAT_SPEC.match(spec):
         kind = float_match.group("kind").lower()
-        zero_fill = bool(float_match.group("fill"))
+        fill = bool(float_match.group("fill"))
+        fill_width = int(float_match.group("width") or 0) if fill else 0
         return _float_regex(
-            kind, float_match.group("precision"), zero_fill=zero_fill
+            kind, float_match.group("precision"), fill_width=fill_width
         ), float
     error_message = (
         f"Unsupported format specification {spec!r}. Supported specifications are "

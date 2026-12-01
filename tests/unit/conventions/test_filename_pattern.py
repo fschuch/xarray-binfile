@@ -115,7 +115,6 @@ def test_zero_filled_scientific_notation_keeps_a_name_ending_in_a_digit(spec):
     assert pattern.parse(filename) == {"name": "phi1", "time": 1.5}
 
 
-@pytest.mark.xfail(strict=True, reason="#101 review: 0* takes the name's zero")
 @pytest.mark.parametrize("spec", ["01.3e", "09.3e", "012e"])
 def test_a_width_that_never_pads_keeps_a_name_ending_in_zero(spec):
     # ``e`` writes at least 9 characters with 3 decimals, 12 with 6, so these
