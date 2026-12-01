@@ -69,7 +69,6 @@ def test_invalid_templates_are_rejected(template):
 # (https://github.com/fschuch/xarray-binfile/issues/76).
 
 
-@pytest.mark.xfail(strict=True, reason="#76: re.PatternError, not ValueError")
 @pytest.mark.parametrize(
     "template",
     [
