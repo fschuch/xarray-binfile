@@ -11,6 +11,7 @@ does not accept).
 import re
 import string
 from dataclasses import dataclass, field
+from glob import escape as glob_escape
 from typing import Any
 
 _STRING_FIELD = r"\w+?"
@@ -19,6 +20,36 @@ _STRING_FIELD = r"\w+?"
 # sneaks into a filename; the write accessor rejects escaping paths anyway.
 _FOLDER_PREFIX = re.compile(r"^(?:\w[\w.-]*/)+$")
 _INT_SPEC = re.compile(r"^(?P<fill>0?)(?P<width>\d*)d$")
+
+
+def _split_folder(fields: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    """
+    Take the folder segments off a ``name`` value.
+
+    Args:
+        fields: Field values, ``name`` possibly carrying folder segments
+            (``"geometry/epsi"``).
+
+    Returns:
+        The folder prefix, with its trailing ``/`` (empty if none), and the
+        fields with the bare ``name``.
+
+    Raises:
+        ValueError: If the folder prefix is malformed.
+    """
+    if "name" not in fields or "/" not in str(fields["name"]):
+        return "", fields
+    head, _, base = str(fields["name"]).rpartition("/")
+    folder = f"{head}/"
+    if not _FOLDER_PREFIX.match(folder):
+        error_message = (
+            f"Invalid folder prefix {head!r} in name {fields['name']!r}: "
+            "segments must be non-empty and cannot start with '.'."
+        )
+        raise ValueError(error_message)
+    return folder, {**fields, "name": base}
+
+
 _FLOAT_SPEC = re.compile(
     r"^(?P<fill>0?)(?P<width>\d*)(?:\.(?P<precision>\d+))?(?P<kind>[feEgG])$"
 )
@@ -274,17 +305,7 @@ class FilenamePattern:
                 or would be read back as other field values, or if the folder
                 prefix of ``name`` is malformed.
         """
-        folder = ""
-        if "name" in fields and "/" in str(fields["name"]):
-            head, _, base = str(fields["name"]).rpartition("/")
-            folder = f"{head}/"
-            if not _FOLDER_PREFIX.match(folder):
-                error_message = (
-                    f"Invalid folder prefix {head!r} in name {fields['name']!r}: "
-                    "segments must be non-empty and cannot start with '.'."
-                )
-                raise ValueError(error_message)
-            fields = {**fields, "name": base}
+        folder, fields = _split_folder(fields)
         filename = self.template.format(**fields)
         if not self.matches(filename):
             error_message = (
@@ -331,9 +352,13 @@ class FilenamePattern:
 
         Every field is replaced by ``*`` unless a value for it is given, in
         which case the value is formatted with the field specification. The
-        result is coarser than :meth:`matches` (``*`` also accepts text the
-        regular expression would reject), so filter candidates with
-        :meth:`matches` or :meth:`parse` after globbing.
+        rest, literal parts and pinned values, is escaped, so a ``[``, ``]``,
+        ``*`` or ``?`` in it is matched as itself: ``"u[0]-{step:04d}.bin"``
+        gives ``"u[[]0]-*.bin"``. Folder segments of a pinned ``name`` go in
+        front of the pattern, where :meth:`format` puts them. The result is
+        coarser than :meth:`matches` (``*`` also accepts text the regular
+        expression would reject), so filter candidates with :meth:`matches`
+        or :meth:`parse` after globbing.
 
         Args:
             **fixed: Values for the fields to pin, for example ``name="ux"``.
@@ -342,19 +367,21 @@ class FilenamePattern:
             A pattern for :func:`glob.glob` or :meth:`pathlib.Path.glob`.
 
         Raises:
-            ValueError: If ``fixed`` names a field the template does not declare.
+            ValueError: If ``fixed`` names a field the template does not
+                declare, or if the folder prefix of ``name`` is malformed.
         """
         unknown = set(fixed) - set(self.fields)
         if unknown:
             error_message = f"Unknown field(s) {sorted(unknown)} for the template {self.template!r}."
             raise ValueError(error_message)
-        parts: list[str] = []
+        folder, fixed = _split_folder(fixed)
+        parts: list[str] = [glob_escape(folder)]
         for literal, name, spec, _ in string.Formatter().parse(self.template):
-            parts.append(literal)
+            parts.append(glob_escape(literal))
             if name is None:
                 continue
             if name in fixed:
-                parts.append(format(fixed[name], spec or ""))
+                parts.append(glob_escape(format(fixed[name], spec or "")))
             else:
                 parts.append("*")
         return "".join(parts)

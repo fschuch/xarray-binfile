@@ -289,6 +289,53 @@ class TestGlob:
             "ux-0001.bin"
         ]
 
+    # Only the fields are wildcards; the rest is matched literally, as
+    # ``parse`` does (https://github.com/fschuch/xarray-binfile/issues/76).
+
+    @pytest.mark.parametrize(
+        ("template", "fixed", "expected"),
+        [
+            pytest.param("u[0]-{step:04d}.bin", {}, "u[[]0]-*.bin", id="brackets"),
+            pytest.param("u*-{step:04d}.bin", {}, "u[*]-*.bin", id="star"),
+            pytest.param("u?-{step:04d}.bin", {}, "u[?]-*.bin", id="question"),
+            pytest.param(
+                "{name}-{step:04d}.bin", {"name": "u[0]"}, "u[[]0]-*.bin", id="fixed"
+            ),
+        ],
+    )
+    def test_glob_escapes_everything_but_the_fields(self, template, fixed, expected):
+        assert FilenamePattern(template).glob(**fixed) == expected
+
+    def test_glob_keeps_folder_segments_of_a_fixed_name(self):
+        pattern = FilenamePattern("{name}-{step:04d}.bin")
+
+        assert pattern.glob(name="geometry/epsi") == "geometry/epsi-*.bin"
+
+    def test_glob_puts_a_fixed_name_folder_in_front_as_format_does(self, tmp_path):
+        pattern = FilenamePattern("prefix-{name}-{step:04d}.bin")
+        written = pattern.format(name="geometry/epsi", step=1)
+        (tmp_path / written).parent.mkdir()
+        (tmp_path / written).touch()
+
+        assert pattern.glob(name="geometry/epsi") == "geometry/prefix-epsi-*.bin"
+        assert [
+            p.relative_to(tmp_path).as_posix()
+            for p in tmp_path.glob(pattern.glob(name="geometry/epsi"))
+        ] == [written]
+
+    def test_glob_rejects_a_malformed_folder_as_format_does(self):
+        pattern = FilenamePattern("{name}-{step:04d}.bin")
+
+        with pytest.raises(ValueError, match="Invalid folder prefix"):
+            pattern.glob(name="../epsi")
+
+    def test_glob_finds_a_file_with_brackets_in_its_name(self, tmp_path):
+        pattern = FilenamePattern("u[0]-{step:04d}.bin")
+        for name in ("u[0]-0001.bin", "u0-0001.bin"):
+            (tmp_path / name).touch()
+
+        assert [p.name for p in tmp_path.glob(pattern.glob())] == ["u[0]-0001.bin"]
+
 
 class TestFolderPrefix:
     def test_format_keeps_folder_segments(self):
