@@ -289,6 +289,37 @@ class TestGlob:
             "ux-0001.bin"
         ]
 
+    # Only the fields are wildcards; the rest is matched literally, as
+    # ``parse`` does (https://github.com/fschuch/xarray-binfile/issues/76).
+
+    @pytest.mark.xfail(strict=True, reason="#76: literal [, ], * and ? are not escaped")
+    @pytest.mark.parametrize(
+        ("template", "fixed", "expected"),
+        [
+            pytest.param("u[0]-{step:04d}.bin", {}, "u[[]0]-*.bin", id="brackets"),
+            pytest.param("u*-{step:04d}.bin", {}, "u[*]-*.bin", id="star"),
+            pytest.param("u?-{step:04d}.bin", {}, "u[?]-*.bin", id="question"),
+            pytest.param(
+                "{name}-{step:04d}.bin", {"name": "u[0]"}, "u[[]0]-*.bin", id="fixed"
+            ),
+        ],
+    )
+    def test_glob_escapes_everything_but_the_fields(self, template, fixed, expected):
+        assert FilenamePattern(template).glob(**fixed) == expected
+
+    def test_glob_keeps_folder_segments_of_a_fixed_name(self):
+        pattern = FilenamePattern("{name}-{step:04d}.bin")
+
+        assert pattern.glob(name="geometry/epsi") == "geometry/epsi-*.bin"
+
+    @pytest.mark.xfail(strict=True, reason="#76: [0] is read as a character class")
+    def test_glob_finds_a_file_with_brackets_in_its_name(self, tmp_path):
+        pattern = FilenamePattern("u[0]-{step:04d}.bin")
+        for name in ("u[0]-0001.bin", "u0-0001.bin"):
+            (tmp_path / name).touch()
+
+        assert [p.name for p in tmp_path.glob(pattern.glob())] == ["u[0]-0001.bin"]
+
 
 class TestFolderPrefix:
     def test_format_keeps_folder_segments(self):
