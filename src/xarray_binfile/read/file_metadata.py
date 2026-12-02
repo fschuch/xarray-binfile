@@ -13,6 +13,58 @@ import numpy as np
 from xarray_binfile.typing import AttributesLike, CoordsLike, DTypeLike, MemoryOrder
 
 
+def coords_shape(coords: CoordsLike) -> tuple[int, ...]:
+    """
+    The array shape the coordinates describe, one length per dimension.
+
+    Shared by :class:`ReadSpecs` and
+    :class:`~xarray_binfile.conventions.Layout`, so both agree on it.
+
+    Args:
+        coords: Mapping of dimension name to coordinate values.
+
+    Returns:
+        The length of each coordinate.
+
+    Raises:
+        ValueError: If a coordinate is not one-dimensional, such as a scalar
+            or a 2-D array: a dimension coordinate holds one value per index.
+    """
+    shape = []
+    for dim, values in coords.items():
+        # ``ndim`` and ``len`` keep lazy (e.g. Dask) coordinates uncomputed;
+        # np.asarray only for values that have neither.
+        ndim = values.ndim if hasattr(values, "ndim") else np.ndim(values)
+        if ndim != 1:
+            error_message = (
+                f"Coordinate {dim!r} must be one-dimensional, one value per "
+                f"index along the dimension, but has {ndim} dimensions."
+            )
+            raise ValueError(error_message)
+        shape.append(
+            len(values) if isinstance(values, Sized) else len(np.asarray(values))
+        )
+    return tuple(shape)
+
+
+def check_order(order: str) -> None:
+    """
+    Refuse a memory order other than ``"C"`` or ``"F"``.
+
+    NumPy also takes ``"K"``, ``"A"`` and lower case for some calls, but not
+    all: ``"K"`` writes a file that reshaping then refuses to read.
+
+    Args:
+        order: The memory order to check.
+
+    Raises:
+        ValueError: If ``order`` is not exactly ``"C"`` or ``"F"``.
+    """
+    if order not in ("C", "F"):
+        error_message = f"order must be 'C' or 'F', not {order!r}."
+        raise ValueError(error_message)
+
+
 @dataclass(frozen=True)
 class ReadSpecs:
     """
@@ -61,8 +113,19 @@ class ReadSpecs:
     coord_attrs: Mapping[str, AttributesLike] | None = None
 
     def __post_init__(self) -> None:
-        """Store ``filepath`` as an absolute path, whatever the working directory later."""
+        """
+        Store ``filepath`` as an absolute path and check the coordinates and order.
+
+        The path is made absolute so it holds whatever the working directory
+        later.
+
+        Raises:
+            ValueError: If a coordinate is not one-dimensional, or if
+                ``order`` is not ``"C"`` or ``"F"``.
+        """
         object.__setattr__(self, "filepath", Path(self.filepath).absolute())
+        check_order(self.order)
+        _ = self.shape  # checks the coordinates now, not at the first read
 
     @cached_property
     def shape(self) -> tuple[int, ...]:
@@ -72,12 +135,7 @@ class ReadSpecs:
         Returns:
             Shape of the data.
         """
-        # len() on sized inputs avoids computing lazy (e.g. Dask) coordinates;
-        # np.asarray only for the rest, which keeps scalars an error as before.
-        return tuple(
-            len(i) if isinstance(i, Sized) else len(np.asarray(i))
-            for i in self.coords.values()
-        )
+        return coords_shape(self.coords)
 
     @cached_property
     def dims(self) -> tuple[str, ...]:

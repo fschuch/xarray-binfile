@@ -9,7 +9,26 @@ from functools import cached_property
 import numpy as np
 import xarray as xr
 
+from xarray_binfile.read.file_metadata import check_order, coords_shape
 from xarray_binfile.typing import ArrayLike, AttributesLike, DTypeLike, MemoryOrder
+
+
+def _same_values(actual: np.ndarray, expected: np.ndarray) -> bool:
+    """
+    Compare coordinate values, NaN (and NaT) equal to itself.
+
+    ``equal_nan`` only works for dtypes that can hold NaN; strings and
+    objects are compared plainly.
+
+    Args:
+        actual: The array's coordinate values.
+        expected: The layout's coordinate values.
+
+    Returns:
+        Whether the values are the same.
+    """
+    can_be_nan = all(values.dtype.kind in "fcmM" for values in (actual, expected))
+    return bool(np.array_equal(actual, expected, equal_nan=can_be_nan))
 
 
 class LayoutMismatchError(ValueError):
@@ -48,6 +67,17 @@ class Layout:
     order: MemoryOrder = "C"
     coord_attrs: Mapping[str, AttributesLike] | None = None
 
+    def __post_init__(self) -> None:
+        """
+        Check the coordinates and the order.
+
+        Raises:
+            ValueError: If a coordinate is not one-dimensional, or if
+                ``order`` is not ``"C"`` or ``"F"``.
+        """
+        check_order(self.order)
+        _ = self.shape  # checks the coordinates now, not at the first write
+
     @cached_property
     def dims(self) -> tuple[str, ...]:
         """
@@ -66,7 +96,7 @@ class Layout:
         Returns:
             The shape of one array on disk.
         """
-        return tuple(np.size(values) for values in self.coords.values())
+        return coords_shape(self.coords)
 
     def validate(
         self,
@@ -100,8 +130,9 @@ class Layout:
                 f"but the layout expects {self.dims} plus {extra}."
             )
             raise LayoutMismatchError(error_message)
-        for dim, expected_values in self.coords.items():
-            expected_size = np.size(expected_values)
+        for (dim, expected_values), expected_size in zip(
+            self.coords.items(), self.shape, strict=True
+        ):
             if data_array.sizes[dim] != expected_size:
                 error_message = (
                     f"Size mismatch on dimension {dim!r}: the array has "
@@ -111,7 +142,7 @@ class Layout:
                 raise LayoutMismatchError(error_message)
             if check_coords and dim in data_array.coords:
                 actual_values = data_array.coords[dim].values
-                if not np.array_equal(actual_values, np.asarray(expected_values)):
+                if not _same_values(actual_values, np.asarray(expected_values)):
                     error_message = (
                         f"Coordinate mismatch on dimension {dim!r}: the array "
                         "coordinates differ from the layout coordinates. Pass "

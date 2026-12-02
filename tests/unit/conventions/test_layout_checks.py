@@ -35,7 +35,6 @@ BUILDERS = [pytest.param(_layout, id="Layout"), pytest.param(_specs, id="ReadSpe
 # --- Coordinates --------------------------------------------------------------
 
 
-@pytest.mark.xfail(strict=True, reason="#76: coordinates are not checked")
 @pytest.mark.parametrize("build", BUILDERS)
 @pytest.mark.parametrize(
     "coord",
@@ -68,7 +67,6 @@ def test_one_dimensional_coordinates_give_the_same_shape(build, coord):
 # --- NaN ----------------------------------------------------------------------
 
 
-@pytest.mark.xfail(strict=True, reason="#76: NaN is unequal to NaN")
 @pytest.mark.parametrize(
     "values",
     [
@@ -95,7 +93,6 @@ def test_string_coordinates_are_still_compared():
 # --- Order --------------------------------------------------------------------
 
 
-@pytest.mark.xfail(strict=True, reason="#76: order is not checked")
 @pytest.mark.parametrize("build", BUILDERS)
 @pytest.mark.parametrize("order", ["K", "A", "c", "f", ""])
 def test_order_must_be_c_or_f(build, order):
