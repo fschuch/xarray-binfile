@@ -311,7 +311,6 @@ class TestGlob:
 
         assert pattern.glob(name="geometry/epsi") == "geometry/epsi-*.bin"
 
-    @pytest.mark.xfail(strict=True, reason="#102 review: folder kept inside the template")
     def test_glob_puts_a_fixed_name_folder_in_front_as_format_does(self, tmp_path):
         pattern = FilenamePattern("prefix-{name}-{step:04d}.bin")
         written = pattern.format(name="geometry/epsi", step=1)
@@ -324,7 +323,6 @@ class TestGlob:
             for p in tmp_path.glob(pattern.glob(name="geometry/epsi"))
         ] == [written]
 
-    @pytest.mark.xfail(strict=True, reason="#102 review: the folder is not checked")
     def test_glob_rejects_a_malformed_folder_as_format_does(self):
         pattern = FilenamePattern("{name}-{step:04d}.bin")
 
