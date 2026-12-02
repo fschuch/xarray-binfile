@@ -31,7 +31,6 @@ def _array(time):
     )
 
 
-@pytest.mark.xfail(strict=True, reason="#76: time_step is not checked")
 @pytest.mark.parametrize(
     "time_step",
     [
@@ -56,7 +55,6 @@ def test_a_finite_positive_time_step_or_none_is_accepted(time_step):
     assert specs.coords["time"].tolist() == [4 * (time_step or 1)]
 
 
-@pytest.mark.xfail(strict=True, reason="#76: round() raises ValueError/OverflowError")
 @pytest.mark.parametrize("time_step", [None, 0.5], ids=["steps", "time_step"])
 @pytest.mark.parametrize(
     "value",

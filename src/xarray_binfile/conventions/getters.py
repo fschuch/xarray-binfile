@@ -551,14 +551,35 @@ class StepIndexedFiles(_SplitAlongDimension):
         time_dtype: Optional dtype for the ``time`` coordinate on read, for
             example ``np.float32``, so that arithmetic using the time values
             (``integrate("time")``) keeps single-precision data in float32.
-        time_step: Interval between consecutive steps. When ``None`` the
-            ``time`` coordinate is the integer step itself.
+        time_step: Interval between consecutive steps, a finite positive
+            number. When ``None`` the ``time`` coordinate is the integer step
+            itself.
     """
 
     pattern: _PatternField = _PatternField("{name}-{step:04d}.bin")
     time_step: float | None = None
 
     _required_fields: ClassVar[frozenset[str]] = frozenset({"name", "step"})
+
+    def __post_init__(self) -> None:
+        """
+        Check the pattern fields and that ``time_step`` can map steps to times.
+
+        Raises:
+            ValueError: If the pattern misses a required field, or if
+                ``time_step`` is zero, negative, NaN or infinite.
+        """
+        super().__post_init__()
+        if self.time_step is not None and not (
+            math.isfinite(self.time_step) and self.time_step > 0
+        ):
+            # Zero or infinity maps every step to one time, NaN to none, and
+            # a negative step numbers the files backwards.
+            error_message = (
+                "time_step must be a finite positive number, the interval "
+                f"between snapshots, not {self.time_step!r}."
+            )
+            raise ValueError(error_message)
 
     def _time_from_fields(self, fields: Mapping[str, Any]) -> Any:
         step = np.int64(fields["step"])  # explicit width, stable across platforms
@@ -569,6 +590,12 @@ class StepIndexedFiles(_SplitAlongDimension):
     def _fields_from_time(self, value: Any) -> dict[str, Any]:
         time_step = 1.0 if self.time_step is None else self.time_step
         step = float(value) / time_step
+        if not math.isfinite(step):
+            error_message = (
+                f"Coordinate value {value} on {self.time_dim!r} is not a finite "
+                f"number of steps (time_step={time_step}), so it has no file."
+            )
+            raise LayoutMismatchError(error_message)
         rounded = round(step)
         tolerance = _step_tolerance(value, time_step)
         if tolerance >= _MAX_STEP_TOLERANCE:
