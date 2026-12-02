@@ -11,6 +11,7 @@ does not accept).
 import re
 import string
 from dataclasses import dataclass, field
+from glob import escape as glob_escape
 from typing import Any
 
 _STRING_FIELD = r"\w+?"
@@ -331,9 +332,11 @@ class FilenamePattern:
 
         Every field is replaced by ``*`` unless a value for it is given, in
         which case the value is formatted with the field specification. The
-        result is coarser than :meth:`matches` (``*`` also accepts text the
-        regular expression would reject), so filter candidates with
-        :meth:`matches` or :meth:`parse` after globbing.
+        rest, literal parts and pinned values, is escaped, so a ``[``, ``]``,
+        ``*`` or ``?`` in it is matched as itself: ``"u[0]-{step:04d}.bin"``
+        gives ``"u[[]0]-*.bin"``. The result is coarser than :meth:`matches`
+        (``*`` also accepts text the regular expression would reject), so
+        filter candidates with :meth:`matches` or :meth:`parse` after globbing.
 
         Args:
             **fixed: Values for the fields to pin, for example ``name="ux"``.
@@ -350,11 +353,11 @@ class FilenamePattern:
             raise ValueError(error_message)
         parts: list[str] = []
         for literal, name, spec, _ in string.Formatter().parse(self.template):
-            parts.append(literal)
+            parts.append(glob_escape(literal))
             if name is None:
                 continue
             if name in fixed:
-                parts.append(format(fixed[name], spec or ""))
+                parts.append(glob_escape(format(fixed[name], spec or "")))
             else:
                 parts.append("*")
         return "".join(parts)

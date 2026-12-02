@@ -292,7 +292,6 @@ class TestGlob:
     # Only the fields are wildcards; the rest is matched literally, as
     # ``parse`` does (https://github.com/fschuch/xarray-binfile/issues/76).
 
-    @pytest.mark.xfail(strict=True, reason="#76: literal [, ], * and ? are not escaped")
     @pytest.mark.parametrize(
         ("template", "fixed", "expected"),
         [
@@ -312,7 +311,6 @@ class TestGlob:
 
         assert pattern.glob(name="geometry/epsi") == "geometry/epsi-*.bin"
 
-    @pytest.mark.xfail(strict=True, reason="#76: [0] is read as a character class")
     def test_glob_finds_a_file_with_brackets_in_its_name(self, tmp_path):
         pattern = FilenamePattern("u[0]-{step:04d}.bin")
         for name in ("u[0]-0001.bin", "u0-0001.bin"):
