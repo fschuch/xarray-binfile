@@ -39,8 +39,10 @@ def _to(*filenames):
 
 @pytest.mark.parametrize("filename", ["", ".", "./", "sub/.."])
 def test_a_filename_naming_the_directory_itself_is_refused(tmp_path, filename):
+    engine, writer = _ux().binary_engine, _to("ok.bin", filename)
+
     with pytest.raises(ValueError, match="names the output directory itself"):
-        _ux().binary_engine.to_file(_to("ok.bin", filename), tmp_path)
+        engine.to_file(writer, tmp_path)
 
     assert list(tmp_path.iterdir()) == []
 
@@ -55,10 +57,10 @@ def test_a_drive_relative_filename_is_refused(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)  # where "C:ux.bin" would land
     out = tmp_path / "out"
     out.mkdir()
-    filename = f"{tmp_path.drive}ux.bin"
+    engine, writer = _ux().binary_engine, _to(f"{tmp_path.drive}ux.bin")
 
     with pytest.raises(ValueError, match="has a drive or a root"):
-        _ux().binary_engine.to_file(_to(filename), out)
+        engine.to_file(writer, out)
 
     assert list(tmp_path.iterdir()) == [out]
     assert list(out.iterdir()) == []
@@ -69,9 +71,10 @@ def test_a_drive_relative_filename_is_refused(tmp_path, monkeypatch):
 def test_a_rooted_filename_without_a_drive_is_refused(tmp_path, separator):
     name = f"xarray-binfile-{os.getpid()}-{tmp_path.name}.bin"
     at_root = Path(tmp_path.anchor) / name
+    engine, writer = _ux().binary_engine, _to(separator + name)
     try:
         with pytest.raises(ValueError, match="has a drive or a root"):
-            _ux().binary_engine.to_file(_to(separator + name), tmp_path)
+            engine.to_file(writer, tmp_path)
 
         assert not at_root.exists()
         assert list(tmp_path.iterdir()) == []
