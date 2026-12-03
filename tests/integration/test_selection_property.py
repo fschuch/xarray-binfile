@@ -27,6 +27,8 @@ from hypothesis.extra import numpy as npst
 
 from xarray_binfile import ReadSpecs
 
+from .test_empty_selection import EMPTY_LIST_RAISES
+
 DTYPES = st.sampled_from(["<f4", ">f4", "<f8", ">f8", "<i4", ">i8"])
 SHAPES = npst.array_shapes(min_dims=1, max_dims=3, min_side=1, max_side=6)
 
@@ -41,7 +43,11 @@ def _indexer(size: int) -> st.SearchStrategy:
         st.builds(slice, bound, bound, step).filter(
             lambda key: len(range(size)[key]) or (key.step or 1) > 0
         ),
-        st.lists(st.integers(0, size - 1), unique=True).map(sorted),
+        # Until the backend works around old xarray's ValueError, see
+        # test_an_empty_list_of_positions_loads_empty.
+        st.lists(st.integers(0, size - 1), unique=True, min_size=EMPTY_LIST_RAISES).map(
+            sorted
+        ),
     )
 
 

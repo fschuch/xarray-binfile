@@ -14,11 +14,21 @@ import pathlib
 import numpy as np
 import pytest
 import xarray as xr
+from packaging.version import Version
 
 from xarray_binfile import ReadSpecs
 from xarray_binfile.conventions import Layout, StaticFiles
 
 VALUES = np.arange(12.0).reshape(3, 4)
+
+XARRAY = Version(xr.__version__)
+# From xarray 2026.2, its lazy wrapper combines a negative-step slice that
+# starts before the axis into one of the full length, before the backend is
+# called. Earlier, the slice reached the backend as an empty one.
+COMPOSES_BEFORE_THE_AXIS = Version("2026.2.0") <= XARRAY
+# Before xarray 2026.9, its indexing adapter took the minimum of an empty
+# list of positions, which raised ValueError.
+EMPTY_LIST_RAISES = Version("2026.9.0") > XARRAY
 
 
 def _reader(path: pathlib.Path) -> ReadSpecs:
@@ -110,15 +120,43 @@ def test_an_empty_slice_with_a_negative_step_loads_empty_with_dask_chunks(path, 
     assert loaded.shape == VALUES[key].shape == (0, 4)
 
 
-# Also found by the property test, and not the backend's to fix: with a
-# negative step and a start before the axis, xarray's lazy wrapper combines
-# the slice into one of the full length before the backend is called, then
-# raises on the mismatch with the empty coordinate. It fails loudly, never
-# with wrong values, and stays pinned here until xarray fixes it.
-@pytest.mark.xfail(
-    strict=True, raises=ValueError, reason="xarray's lazy slice composition"
+# Also found by the property test: a negative step with a start before the
+# axis selects nothing in NumPy, but the whole axis in two places before the
+# backend is called. Dask does it for chunked arrays, and xarray's lazy
+# wrapper does it from 2026.2 (earlier, the backend got an empty slice and
+# raised the IndexError above). xarray then raises on the mismatch with the
+# empty coordinate, so it fails loudly, never with wrong values. Pinned here
+# until Dask and xarray fix it.
+@pytest.mark.parametrize(
+    "chunks",
+    [
+        pytest.param(
+            None,
+            id="lazy",
+            marks=[
+                pytest.mark.xfail(
+                    COMPOSES_BEFORE_THE_AXIS,
+                    strict=True,
+                    raises=ValueError,
+                    reason="xarray's lazy slice composition",
+                ),
+                pytest.mark.xfail(
+                    not COMPOSES_BEFORE_THE_AXIS,
+                    strict=True,
+                    raises=IndexError,
+                    reason="empty range in xarray",
+                ),
+            ],
+        ),
+        pytest.param(
+            {"x": 1},
+            id="chunked",
+            marks=pytest.mark.xfail(
+                strict=True, raises=ValueError, reason="Dask selects the whole axis"
+            ),
+        ),
+    ],
 )
-@pytest.mark.parametrize("chunks", [None, {"x": 1}], ids=["lazy", "chunked"])
 def test_a_negative_step_from_before_the_axis_selects_nothing(path, chunks):
     ds = xr.open_dataset(
         path, engine="binfile", read_specs_getter=_reader, chunks=chunks
@@ -128,3 +166,26 @@ def test_a_negative_step_from_before_the_axis_selects_nothing(path, chunks):
     loaded = ds.u.isel(x=key).load()
 
     assert loaded.shape == VALUES[key].shape == (0, 4)
+
+
+# Found by the property test on the oldest supported xarray: before 2026.9,
+# its indexing adapter took the minimum of an empty list of positions.
+@pytest.mark.xfail(
+    EMPTY_LIST_RAISES, strict=True, raises=ValueError, reason="empty list in xarray"
+)
+def test_an_empty_list_of_positions_loads_empty(path):
+    ds = xr.open_dataset(path, engine="binfile", read_specs_getter=_reader)
+
+    loaded = ds.u.isel(x=[]).load()
+
+    assert loaded.shape == (0, 4)
+
+
+def test_an_empty_list_of_positions_loads_empty_with_dask_chunks(path):
+    ds = xr.open_dataset(
+        path, engine="binfile", read_specs_getter=_reader, chunks={"x": 1}
+    )
+
+    loaded = ds.u.isel(x=[]).load()
+
+    assert loaded.shape == (0, 4)
