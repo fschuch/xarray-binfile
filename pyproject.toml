@@ -154,6 +154,16 @@ extended = "test -n auto --reruns 7 --reruns-delay 1 {args}"
 [[tool.hatch.envs.test.matrix]]
 python = ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
 
+[tool.hatch.envs.lowest]
+description = "The oldest dependencies pyproject.toml allows, on the oldest Python"
+template = "test"
+python = "3.10"
+
+[tool.hatch.envs.lowest.env-vars]
+# The direct dependencies (runtime and test extras) at their floors; what
+# they pull in at its newest, as for a user who pins only our floors.
+UV_RESOLUTION = "lowest-direct"
+
 [tool.hatch.envs.docs]
 description = "Documentation environment"
 template = "docs"
