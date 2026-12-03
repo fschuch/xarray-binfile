@@ -37,7 +37,6 @@ def _to(*filenames):
     return writer
 
 
-@pytest.mark.xfail(strict=True, reason="#76: fails late with IsADirectoryError")
 @pytest.mark.parametrize("filename", ["", ".", "./", "sub/.."])
 def test_a_filename_naming_the_directory_itself_is_refused(tmp_path, filename):
     with pytest.raises(ValueError, match="names the output directory itself"):
@@ -52,7 +51,6 @@ windows_only = pytest.mark.skipif(
 
 
 @windows_only
-@pytest.mark.xfail(strict=True, reason="#76: writes outside the output directory")
 def test_a_drive_relative_filename_is_refused(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)  # where "C:ux.bin" would land
     out = tmp_path / "out"
@@ -67,7 +65,6 @@ def test_a_drive_relative_filename_is_refused(tmp_path, monkeypatch):
 
 
 @windows_only
-@pytest.mark.xfail(strict=True, reason="#76: writes to the root of the drive")
 @pytest.mark.parametrize("separator", ["\\", "/"])
 def test_a_rooted_filename_without_a_drive_is_refused(tmp_path, separator):
     name = f"xarray-binfile-{os.getpid()}-{tmp_path.name}.bin"

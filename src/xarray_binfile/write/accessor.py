@@ -74,8 +74,8 @@ class BinaryEngineDataset:
 
         Raises:
             FileNotFoundError: If a relative filename is used and ``directory`` does not exist.
-            ValueError: If a relative filename escapes ``directory``, or if
-                two write specifications map to the same file.
+            ValueError: If a relative filename escapes ``directory`` or names
+                it, or if two write specifications map to the same file.
             TypeError: If a write specification's ``dtype`` would change the
                 kind of its data.
         """
@@ -152,9 +152,10 @@ class BinaryEngineDataArray:
         partial writes, prefer one of the other file formats supported by
         xarray, such as NetCDF or Zarr.
 
-        Each file is written with the in-memory dtype and native byte order,
-        unless the write specification sets ``dtype``, in which case the
-        values are cast right before serialization. That cast may narrow
+        Each file is written with the in-memory dtype as is, byte order
+        included (a ``">f4"`` array is written big-endian), unless the write
+        specification sets ``dtype``, in which case the values are cast right
+        before serialization. That cast may narrow
         within a kind (``f8`` to ``f4``, ``i8`` to ``i4``, without a range
         check) or widen (``i4`` to ``f8``), but a cast that changes the kind
         (float to integer, which truncates and turns NaN into 0, or complex
@@ -167,8 +168,11 @@ class BinaryEngineDataArray:
         ``"3d/ux-0001.bin"``), which are created on demand. It must stay
         inside ``directory``: paths escaping it through ``..`` are rejected
         (symbolic links inside ``directory`` are not followed for this check,
-        so a linked sub-folder is fine). An absolute filename is used as is,
-        which lets one call target several locations.
+        so a linked sub-folder is fine), as are paths naming ``directory``
+        itself (``""``, ``"."``) and, on Windows, paths with a drive or a
+        root that are not absolute (``"C:ux.bin"``, ``"\\ux.bin"``). An
+        absolute filename is used as is, which lets one call target several
+        locations.
 
         Every write specification is collected before the first file is
         written, and the call is refused when two of them map to the same
@@ -193,8 +197,8 @@ class BinaryEngineDataArray:
 
         Raises:
             FileNotFoundError: If a relative filename is used and ``directory`` does not exist.
-            ValueError: If a relative filename escapes ``directory``, or if
-                two write specifications map to the same file.
+            ValueError: If a relative filename escapes ``directory`` or names
+                it, or if two write specifications map to the same file.
             TypeError: If a write specification's ``dtype`` would change the
                 kind of its data.
         """
@@ -442,11 +446,23 @@ def _resolve_destination(directory: Path, filename: str | os.PathLike[str]) -> P
 
     Raises:
         FileNotFoundError: If ``filename`` is relative and ``directory`` does not exist.
-        ValueError: If a relative ``filename`` escapes ``directory``.
+        ValueError: If a relative ``filename`` escapes ``directory`` or names
+            ``directory`` itself, or, on Windows, has a drive or a root
+            without being absolute (``"C:ux.bin"``, ``"\\ux.bin"``).
     """
     path = Path(filename)
     if path.is_absolute():
         return path
+    if path.drive or path.root:
+        # Only on Windows: joined to ``directory``, these land in the
+        # current folder of that drive or at the root of the drive.
+        error_message = (
+            f"WriteSpecs.filename {str(filename)!r} has a drive or a root but is "
+            "not absolute, so it would be written outside the output directory "
+            f"{str(directory)!r}. Use a full absolute path, such as "
+            r"'C:\data\ux.bin', or a path relative to the output directory."
+        )
+        raise ValueError(error_message)
     # Lexical normalisation only: ``..`` segments are collapsed without
     # following symbolic links, so a linked sub-folder inside ``directory``
     # is accepted while anything climbing above ``directory`` is rejected.
@@ -455,6 +471,12 @@ def _resolve_destination(directory: Path, filename: str | os.PathLike[str]) -> P
         error_message = (
             f"WriteSpecs.filename {str(filename)!r} escapes the output directory "
             f"{str(directory)!r}. Use an absolute path to write elsewhere."
+        )
+        raise ValueError(error_message)
+    if normalized == Path("."):
+        error_message = (
+            f"WriteSpecs.filename {str(filename)!r} names the output directory "
+            f"itself, {str(directory)!r}, not a file in it."
         )
         raise ValueError(error_message)
     if not directory.is_dir():
