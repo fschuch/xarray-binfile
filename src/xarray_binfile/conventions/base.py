@@ -303,9 +303,41 @@ class Convention:
     """
 
     def reader(self, path: Path) -> ReadSpecs:  # no cov
+        """
+        Build the read specs for one file; subclasses implement it.
+
+        This is the ``read_specs_getter`` the backend calls for each file, in
+        :meth:`open` or through ``xr.open_dataset(path, engine="binfile",
+        read_specs_getter=convention.reader)``.
+
+        Args:
+            path: A binary file.
+
+        Returns:
+            How to read ``path``: its name, dtype, shape and coordinates.
+
+        Raises:
+            ValueError: If the convention does not accept ``path``.
+        """
         raise NotImplementedError
 
     def writer(self, data_array: xr.DataArray) -> Iterator[WriteSpecs]:  # no cov
+        """
+        Yield the write specs for an array; subclasses implement it.
+
+        This is the ``write_specs_getter`` that ``.binary_engine.to_file``
+        calls for each array it writes.
+
+        Args:
+            data_array: The array to write.
+
+        Yields:
+            One spec per file: its filename, the part of ``data_array`` it
+            holds and the dtype to write it as.
+
+        Raises:
+            ValueError: If the convention cannot write ``data_array``.
+        """
         raise NotImplementedError
 
     def name_of_file(self, path: Path) -> str:

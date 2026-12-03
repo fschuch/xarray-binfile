@@ -104,19 +104,9 @@ def _public_classes():
     return sorted(classes, key=lambda cls: cls.__qualname__)
 
 
-UNDOCUMENTED = {"Convention.reader", "Convention.writer"}
-
-
 def _public_methods():
     return [
-        pytest.param(
-            cls,
-            name,
-            id=f"{cls.__qualname__}.{name}",
-            marks=pytest.mark.xfail(strict=True, reason="no docstring")
-            if f"{cls.__qualname__}.{name}" in UNDOCUMENTED
-            else (),
-        )
+        pytest.param(cls, name, id=f"{cls.__qualname__}.{name}")
         for cls in _public_classes()
         for name, member in inspect.getmembers(cls, inspect.isfunction)
         if not name.startswith("_") and member.__module__.startswith("xarray_binfile")
@@ -144,11 +134,7 @@ def _attributes(docstring: str | None) -> list[str]:
 
 
 SHIPPED_CONVENTIONS = sorted(
-    (
-        cls
-        for cls in _public_classes()
-        if issubclass(cls, _ConventionBase)
-    ),
+    (cls for cls in _public_classes() if issubclass(cls, _ConventionBase)),
     key=lambda cls: cls.__qualname__,
 )
 
@@ -162,7 +148,6 @@ def test_every_public_method_has_a_docstring(cls, name):
     assert inspect.getdoc(getattr(cls, name))
 
 
-@pytest.mark.xfail(strict=True, reason="inherited members are not rendered")
 def test_the_conventions_reference_shows_inherited_members():
     options = _automodule_options("xarray_binfile.conventions")
 
@@ -177,7 +162,6 @@ def test_the_shipped_conventions_are_found():
     }
 
 
-@pytest.mark.xfail(strict=True, reason="the shared arguments are not rendered")
 def test_the_reference_renders_the_shared_arguments():
     text = API_REFERENCE.read_text()
 
@@ -185,10 +169,7 @@ def test_the_reference_renders_the_shared_arguments():
     assert ".. autoclass:: xarray_binfile.conventions.getters._ConventionBase" in text
 
 
-@pytest.mark.xfail(strict=True, reason="the classes do not point to them")
-@pytest.mark.parametrize(
-    "cls", SHIPPED_CONVENTIONS, ids=lambda cls: cls.__qualname__
-)
+@pytest.mark.parametrize("cls", SHIPPED_CONVENTIONS, ids=lambda cls: cls.__qualname__)
 def test_a_shipped_convention_points_to_the_shared_arguments(cls):
     docstring = inspect.getdoc(cls)
 

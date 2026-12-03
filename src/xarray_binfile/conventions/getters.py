@@ -416,6 +416,10 @@ class StaticFiles(_ConventionBase):
     geometry (``epsi.bin``). Reading attaches exactly the layout coordinates;
     writing produces a single file per DataArray.
 
+    Like the other shipped conventions, it also takes ``layout``,
+    ``pattern``, ``check_coords``, ``stacks``, ``name_of`` and ``names``;
+    see :ref:`shared-convention-arguments`.
+
     Examples:
         >>> import numpy as np
         >>> convention = StaticFiles(
@@ -531,6 +535,10 @@ class StepIndexedFiles(_SplitAlongDimension):
     starts between about one and two million steps, depending on
     ``time_step``.
 
+    Like the other shipped conventions, it also takes ``layout``,
+    ``pattern``, ``check_coords``, ``stacks``, ``name_of`` and ``names``;
+    see :ref:`shared-convention-arguments`.
+
     Examples:
         >>> import numpy as np
         >>> convention = StepIndexedFiles(
@@ -641,6 +649,10 @@ class TimeStampedFiles(_SplitAlongDimension):
     coordinate is the float parsed from the filename, so what is on disk is
     the single source of truth. Writing formats each coordinate value with the
     pattern precision and refuses arrays whose values collide at that precision.
+
+    Like the other shipped conventions, it also takes ``layout``,
+    ``pattern``, ``check_coords``, ``stacks``, ``name_of`` and ``names``;
+    see :ref:`shared-convention-arguments`.
 
     Examples:
         >>> import numpy as np
