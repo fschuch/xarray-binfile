@@ -64,6 +64,19 @@ def test_one_dimensional_coordinates_give_the_same_shape(build, coord):
     assert build({"x": coord, "y": np.arange(2)}).shape == (3, 2)
 
 
+def _never_computed():  # pragma: no cover - runs only if computed
+    pytest.fail("the Dask coordinate was computed")
+
+
+@pytest.mark.parametrize("build", BUILDERS)
+def test_dask_coordinates_are_not_computed(build):
+    coord = dask.array.from_delayed(
+        dask.delayed(_never_computed)(), shape=(3,), dtype=float
+    )
+
+    assert build({"x": coord}).shape == (3,)
+
+
 # --- NaN ----------------------------------------------------------------------
 
 
