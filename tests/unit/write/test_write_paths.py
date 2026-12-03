@@ -83,9 +83,7 @@ def test_a_rooted_filename_without_a_drive_is_refused(tmp_path, separator):
 
 
 @pytest.mark.parametrize("filename", ["sub/ux.bin", "./ux.bin", "sub/../ux.bin"])
-def test_relative_filenames_inside_the_directory_are_still_written(
-    tmp_path, filename
-):
+def test_relative_filenames_inside_the_directory_are_still_written(tmp_path, filename):
     _ux().binary_engine.to_file(_to(filename), tmp_path)
 
     assert (tmp_path / os.path.normpath(filename)).stat().st_size == 3 * 8
