@@ -21,18 +21,20 @@ class WriteSpecs(NamedTuple):
         filename: Path of the binary file. A relative path is resolved
             against the (existing) output directory passed to ``to_file`` and
             may include sub-folders, which are created on demand (for example
-            ``"3d/ux-0001.bin"``); it must not escape that directory. An
+            ``"3d/ux-0001.bin"``); it must name a file inside that
+            directory, not escape it or name the directory itself. An
             absolute path is written as is.
         sub_array: The portion of the DataArray to be written.
         dtype: Optional on-disk data type. When set, the sub-array is cast to
             this dtype (including byte order, for example ``"<f4"``) right
             before serialization. A cast that changes the kind of the data
             (float to integer, complex to float) is refused; cast the array
-            first if that is intended. When ``None``, the in-memory dtype and
-            native byte order are written as-is, so make sure they match what
-            your read specs getter declares. Reading returns native arrays,
-            so a file in the other byte order keeps it on write only when
-            ``dtype`` says so, as the conventions do with their layout's.
+            first if that is intended. When ``None``, the in-memory dtype is
+            written as is, byte order included (a ``">f4"`` array is written
+            big-endian), so make sure it matches what your read specs getter
+            declares. Reading returns native arrays, so a file in the other
+            byte order keeps it on write only when ``dtype`` says so, as the
+            conventions do with their layout's.
         order: Memory layout of the file: ``"C"`` (default, last axis of
             ``sub_array`` varies fastest) or ``"F"`` (first axis varies
             fastest, as Fortran programs expect). Must match the ``order``
