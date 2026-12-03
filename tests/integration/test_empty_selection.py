@@ -14,11 +14,17 @@ import pathlib
 import numpy as np
 import pytest
 import xarray as xr
+from packaging.version import Version
 
 from xarray_binfile import ReadSpecs
 from xarray_binfile.conventions import Layout, StaticFiles
 
 VALUES = np.arange(12.0).reshape(3, 4)
+
+# From xarray 2026.2, its lazy wrapper combines a negative-step slice that
+# starts before the axis into one of the full length, before the backend is
+# called. Earlier, the slice reached the backend as an empty one.
+COMPOSES_BEFORE_THE_AXIS = Version("2026.2.0") <= Version(xr.__version__)
 
 
 def _reader(path: pathlib.Path) -> ReadSpecs:
@@ -75,3 +81,97 @@ def test_mean_of_an_empty_window_from_a_convention_is_nan(tmp_path):
     mean = ds.u.sel(x=slice(5, 6)).mean().values
 
     assert np.isnan(mean)
+
+
+# Found by the selection property test: xarray's indexing adapter, which the
+# backend calls, raises IndexError for an empty slice with a negative step,
+# because it takes the last element of an empty range. NumPy, and the Dask
+# path, which normalizes slices itself, give an empty array, and so does the
+# backend, which spells those slices as slice(0, 0) before calling it.
+NEGATIVE_STEPS = [
+    pytest.param(slice(1, 1, -1), id="start-is-stop"),
+    pytest.param(slice(0, 3, -1), id="start-before-stop"),
+    pytest.param(slice(None, -1, -1), id="stop-at-the-end"),
+    pytest.param(slice(1, 2, -2), id="larger-step"),
+]
+
+
+@pytest.mark.parametrize("key", NEGATIVE_STEPS)
+def test_an_empty_slice_with_a_negative_step_loads_empty(path, key):
+    ds = xr.open_dataset(path, engine="binfile", read_specs_getter=_reader)
+
+    loaded = ds.u.isel(x=key).load()
+
+    assert loaded.shape == VALUES[key].shape == (0, 4)
+
+
+@pytest.mark.parametrize("key", NEGATIVE_STEPS)
+def test_an_empty_slice_with_a_negative_step_loads_empty_with_dask_chunks(path, key):
+    ds = xr.open_dataset(
+        path, engine="binfile", read_specs_getter=_reader, chunks={"x": 1}
+    )
+
+    loaded = ds.u.isel(x=key).load()
+
+    assert loaded.shape == VALUES[key].shape == (0, 4)
+
+
+# Also found by the property test: a negative step with a start before the
+# axis selects nothing in NumPy, but the whole axis in two places before the
+# backend is called. Dask does it for chunked arrays, and xarray's lazy
+# wrapper does it from 2026.2 (earlier, the backend got an empty slice, which
+# it handles as above). xarray then raises on the mismatch with the
+# empty coordinate, so it fails loudly, never with wrong values. Pinned here
+# until Dask and xarray fix it; Dask's is https://github.com/dask/dask/issues/10555.
+@pytest.mark.parametrize(
+    "chunks",
+    [
+        pytest.param(
+            None,
+            id="lazy",
+            marks=pytest.mark.xfail(
+                COMPOSES_BEFORE_THE_AXIS,
+                strict=True,
+                raises=ValueError,
+                reason="xarray's lazy slice composition",
+            ),
+        ),
+        pytest.param(
+            {"x": 1},
+            id="chunked",
+            marks=pytest.mark.xfail(
+                strict=True, raises=ValueError, reason="Dask selects the whole axis"
+            ),
+        ),
+    ],
+)
+def test_a_negative_step_from_before_the_axis_selects_nothing(path, chunks):
+    ds = xr.open_dataset(
+        path, engine="binfile", read_specs_getter=_reader, chunks=chunks
+    )
+    key = slice(-4, None, -1)
+
+    loaded = ds.u.isel(x=key).load()
+
+    assert loaded.shape == VALUES[key].shape == (0, 4)
+
+
+# Found by the property test on the oldest supported xarray: before 2026.9,
+# its indexing adapter took the minimum of an empty list of positions and
+# raised ValueError. The backend spells the empty list as slice(0, 0) too.
+def test_an_empty_list_of_positions_loads_empty(path):
+    ds = xr.open_dataset(path, engine="binfile", read_specs_getter=_reader)
+
+    loaded = ds.u.isel(x=[]).load()
+
+    assert loaded.shape == (0, 4)
+
+
+def test_an_empty_list_of_positions_loads_empty_with_dask_chunks(path):
+    ds = xr.open_dataset(
+        path, engine="binfile", read_specs_getter=_reader, chunks={"x": 1}
+    )
+
+    loaded = ds.u.isel(x=[]).load()
+
+    assert loaded.shape == (0, 4)

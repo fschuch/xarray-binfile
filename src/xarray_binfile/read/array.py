@@ -12,6 +12,38 @@ from xarray.core import indexing
 from xarray_binfile.read.file_metadata import ReadSpecs
 
 
+def _empty_as_slice(key: Any, size: int, *, arrays: bool) -> Any:
+    """
+    Spell an empty selection along one axis as ``slice(0, 0)``.
+
+    xarray's indexing adapter fails on two spellings of nothing:
+
+    - a slice with a negative step, which it splits into a forward read and a
+      reversal using the last element of its range, raising ``IndexError``
+      when that range is empty;
+    - before xarray 2026.9, an empty array of positions, whose minimum it
+      takes, raising ``ValueError``.
+
+    ``slice(0, 0)`` selects the same nothing and takes the forward path.
+
+    Args:
+        key: One entry of an indexer: an integer, a slice or an array.
+        size: Length of the axis it indexes.
+        arrays: Whether an empty array may be replaced too. Only along one
+            axis on its own, as in an outer indexer: in a vectorized indexer
+            the arrays broadcast together, so their shape matters.
+
+    Returns:
+        ``slice(0, 0)`` for an empty selection, else ``key``.
+    """
+    if isinstance(key, slice):
+        if (key.step or 1) < 0 and not len(range(size)[key]):
+            return slice(0, 0)
+    elif arrays and isinstance(key, np.ndarray) and not key.size:
+        return slice(0, 0)
+    return key
+
+
 def _is_coord_sliced(size: int, slice_spec: slice | int) -> bool:
     """
     Check if a coordinate is sliced.
@@ -137,6 +169,13 @@ class BinaryEngineBackendArray(BackendArray):
         Returns:
             The retrieved data.
         """
+        arrays = not isinstance(key, indexing.VectorizedIndexer)
+        key = type(key)(
+            tuple(
+                _empty_as_slice(k, size, arrays=arrays)
+                for k, size in zip(key.tuple, self.shape, strict=True)
+            )
+        )
         return indexing.explicit_indexing_adapter(
             key=key,
             shape=self.shape,
