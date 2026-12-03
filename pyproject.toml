@@ -7,13 +7,12 @@ name = "xarray-binfile"
 description = "Read and write raw binary files using the familiar interface from the Xarray library"
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [{ name = "fschuch", email = "me@fschuch.com" }]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -23,7 +22,9 @@ classifiers = [
     "Programming Language :: Python",
 ]
 dynamic = ["version"]
-dependencies = ["dask>=2024.0.0", "numpy>=1.24", "xarray>=2024.1.0"]
+# xarray 2025.08 handles open_mfdataset(errors=...) per file, which
+# Convention.open relies on; it needs Python 3.11 and numpy 1.26.
+dependencies = ["dask>=2024.0.0", "numpy>=1.26", "xarray>=2025.8.0"]
 
 [project.entry-points."xarray.backends"]
 binfile = "xarray_binfile.read.entrypoint:RawBinaryEntrypoint"
@@ -110,7 +111,7 @@ convention = "google"
 [tool.mypy]
 pretty = true
 # Oldest supported Python, whatever interpreter mypy runs on
-python_version = "3.10"
+python_version = "3.11"
 files = ["src", "tests"]
 exclude = ["docs/conf.py"]
 
@@ -152,7 +153,17 @@ features = ["tests", "tests-extra"]
 extended = "test -n auto --reruns 7 --reruns-delay 1 {args}"
 
 [[tool.hatch.envs.test.matrix]]
-python = ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+python = ["3.11", "3.12", "3.13", "3.14", "3.15"]
+
+[tool.hatch.envs.lowest]
+description = "The oldest dependencies pyproject.toml allows, on the oldest Python"
+template = "test"
+python = "3.11"
+
+[tool.hatch.envs.lowest.env-vars]
+# The direct dependencies (runtime and test extras) at their floors; what
+# they pull in at its newest, as for a user who pins only our floors.
+UV_RESOLUTION = "lowest-direct"
 
 [tool.hatch.envs.docs]
 description = "Documentation environment"

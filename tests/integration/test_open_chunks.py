@@ -20,7 +20,6 @@ import pathlib
 import dask
 import numpy as np
 import pytest
-import xarray as xr
 from packaging.version import Version
 
 from xarray_binfile.conventions import FolderConventions, Layout, StepIndexedFiles
@@ -229,13 +228,6 @@ class _FailsOnStep2(StepIndexedFiles):
         return super().reader(path)
 
 
-needs_per_file_errors = pytest.mark.skipif(
-    Version(xr.__version__) < Version("2025.8.0"),
-    reason="xarray handles errors per file from 2025.08.0",
-)
-
-
-@needs_per_file_errors
 @pytest.mark.usefixtures("small_chunks")
 @pytest.mark.parametrize("errors", ["ignore", "warn"])
 def test_open_lets_xarray_skip_a_file_the_reader_rejects(tmp_path, errors):
@@ -251,7 +243,6 @@ def test_open_lets_xarray_skip_a_file_the_reader_rejects(tmp_path, errors):
     assert set(convention.calls.values()) == {1}  # each file read once
 
 
-@needs_per_file_errors
 @pytest.mark.usefixtures("small_chunks")
 def test_open_still_raises_a_reader_failure_by_default(tmp_path):
     convention = _FailsOnStep2(Layout(GRID, dtype="<f4"))

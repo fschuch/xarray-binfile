@@ -12,7 +12,7 @@ From the pyOpenSci review, https://github.com/fschuch/xarray-binfile/issues/76:
 
 import inspect
 import re
-import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -21,11 +21,6 @@ import xarray_binfile.conventions
 import xarray_binfile.read
 import xarray_binfile.tutorial
 import xarray_binfile.write
-
-if sys.version_info >= (3, 11):
-    import tomllib
-else:  # pragma: no cover - Python 3.10
-    import tomli as tomllib  # type: ignore[import-not-found,unused-ignore]
 
 PUBLIC_MODULES = [
     xarray_binfile.read,
