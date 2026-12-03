@@ -27,8 +27,6 @@ from hypothesis.extra import numpy as npst
 
 from xarray_binfile import ReadSpecs
 
-from .test_empty_selection import EMPTY_LIST_RAISES
-
 DTYPES = st.sampled_from(["<f4", ">f4", "<f8", ">f8", "<i4", ">i8"])
 SHAPES = npst.array_shapes(min_dims=1, max_dims=3, min_side=1, max_side=6)
 
@@ -38,16 +36,13 @@ def _indexer(size: int) -> st.SearchStrategy:
     step = st.none() | st.integers(-size - 1, size + 1).filter(bool)
     return st.one_of(
         st.integers(-size, size - 1),
-        # Until the backend works around xarray's IndexError, see
-        # test_an_empty_slice_with_a_negative_step_loads_empty.
+        # A negative step from before the axis selects the whole axis in Dask,
+        # and in xarray's lazy wrapper from 2026.2; see
+        # test_a_negative_step_from_before_the_axis_selects_nothing.
         st.builds(slice, bound, bound, step).filter(
-            lambda key: len(range(size)[key]) or (key.step or 1) > 0
+            lambda key: (key.step or 1) > 0 or key.start is None or key.start >= -size
         ),
-        # Until the backend works around old xarray's ValueError, see
-        # test_an_empty_list_of_positions_loads_empty.
-        st.lists(st.integers(0, size - 1), unique=True, min_size=EMPTY_LIST_RAISES).map(
-            sorted
-        ),
+        st.lists(st.integers(0, size - 1), unique=True).map(sorted),
     )
 
 
