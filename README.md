@@ -51,6 +51,12 @@ It is aimed at workflows where raw binary files are part of an existing conventi
 pip install xarray-binfile
 ```
 
+To try the development version from the `main` branch instead:
+
+```bash
+pip install git+https://github.com/fschuch/xarray-binfile
+```
+
 Python 3.11 or later is required; xarray, Dask, and NumPy are installed as dependencies. See the [installation guide](https://docs.fschuch.com/xarray-binfile/getting-started/installation.html) for version pinning and for `pyproject.toml`, `requirements.txt`, and conda environment examples.
 
 ## Quick start
@@ -100,8 +106,13 @@ The documentation covers the rest:
 
 - [Spec getter protocols](https://docs.fschuch.com/xarray-binfile/usage/spec-getter-protocols.html): the shipped conventions (step-indexed, time-stamped, static files, folder layouts, stacked variables) and how to describe your own.
 - [Read lazily with Dask](https://docs.fschuch.com/xarray-binfile/tutorials/read.html) and [write derived results](https://docs.fschuch.com/xarray-binfile/tutorials/write.html).
+- [Stacked variables](https://docs.fschuch.com/xarray-binfile/tutorials/stacked-variables.html): vector components (`ux`, `uy`, `uz`) and numbered fields (`phi1`, `phi2`) read back as one array with an extra dimension, and split again on write.
 - [Parallel and larger-than-memory](https://docs.fschuch.com/xarray-binfile/tutorials/parallel-and-larger-than-memory.html) workflows, [benchmarking](https://docs.fschuch.com/xarray-binfile/tutorials/benchmarking.html) on your own data, and [practical examples](https://docs.fschuch.com/xarray-binfile/tutorials/examples.html).
 - [API reference](https://docs.fschuch.com/xarray-binfile/references/api-reference.html).
+
+## Citation
+
+If you use xarray-binfile in your work, please cite it. The citation metadata is in [CITATION.cff](https://github.com/fschuch/xarray-binfile/blob/main/CITATION.cff), and the **Cite this repository** button on the [GitHub page](https://github.com/fschuch/xarray-binfile) turns it into APA or BibTeX. Please also mention the version you used, as reported by `xarray_binfile.__version__`.
 
 ## Contributing
 

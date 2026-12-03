@@ -51,10 +51,12 @@ docs = [
     "graphviz>=0.20.3",
     "jupyter-book==1.0.4.post1",
     "matplotlib>=3.9.0",
+    "netcdf4>=1.7",  # the netCDF conversion in the Write tutorial
     "sphinx-autobuild==2024.10.3",
     "sphinx-design>=0.8",  # the card-header directive (docs/intro.md)
     "sphinx==7.4.7",
     "sphinx-github-changelog==1.7.2",
+    "zarr>=3",  # the Zarr conversion in the Write tutorial
 ]
 
 [project.urls]
