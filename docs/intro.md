@@ -14,8 +14,9 @@ Xarray-binfile provides an xarray backend for raw binary files that are not self
 :link-type: doc
 :class-header: bg-light
 
+```{card-header}
 About The Backend
-^^^
+```
 
 Learn how xarray-binfile maps raw binary files into labeled xarray datasets and data arrays.
 
@@ -26,8 +27,9 @@ Learn how xarray-binfile maps raw binary files into labeled xarray datasets and 
 :link-type: doc
 :class-header: bg-light
 
+```{card-header}
 Install And Configure
-^^^
+```
 
 Install the package, understand the runtime dependencies, and get ready to open binary datasets lazily.
 
@@ -38,8 +40,9 @@ Install the package, understand the runtime dependencies, and get ready to open 
 :link-type: doc
 :class-header: bg-light
 
+```{card-header}
 Quick Start
-^^^
+```
 
 Describe a file convention, open a folder of binary files lazily, compute with xarray, and write a result back, all in a few lines.
 
@@ -50,8 +53,9 @@ Describe a file convention, open a folder of binary files lazily, compute with x
 :link-type: doc
 :class-header: bg-light
 
+```{card-header}
 Read Lazily With Dask
-^^^
+```
 
 Open binary files with chunking, inspect the Dask graph, and compute only the results you need.
 
@@ -62,8 +66,9 @@ Open binary files with chunking, inspect the Dask graph, and compute only the re
 :link-type: doc
 :class-header: bg-light
 
+```{card-header}
 Write Derived Results
-^^^
+```
 
 Take a computed xarray result and write it back to raw binary files when you need to match an external format.
 
@@ -74,8 +79,9 @@ Take a computed xarray result and write it back to raw binary files when you nee
 :link-type: doc
 :class-header: bg-light
 
+```{card-header}
 Parallel And Out-Of-Core
-^^^
+```
 
 Open files in parallel, pick a Dask scheduler, and process datasets larger than memory by streaming chunks.
 
@@ -86,8 +92,9 @@ Open files in parallel, pick a Dask scheduler, and process datasets larger than 
 :link-type: doc
 :class-header: bg-light
 
+```{card-header}
 Benchmark Your Data
-^^^
+```
 
 Measure read and compute performance on your own files, and see how results shift with dtype, dimension size, and hardware.
 
@@ -98,8 +105,9 @@ Measure read and compute performance on your own files, and see how results shif
 :link-type: doc
 :class-header: bg-light
 
+```{card-header}
 Practical Examples
-^^^
+```
 
 Batch-convert dtypes across files, extract a probe time series to CSV, and draw quick matplotlib plots.
 
@@ -110,8 +118,9 @@ Batch-convert dtypes across files, extract a probe time series to CSV, and draw 
 :link-type: doc
 :class-header: bg-light
 
+```{card-header}
 API Reference
-^^^
+```
 
 See the public modules, metadata protocols, backend entrypoint, and tutorial helpers.
 

@@ -98,6 +98,11 @@ class VariableStack:
             stacked. Defaults to 1 when ``names`` lists the fields explicitly
             and to 2 otherwise, so that a lone ``vorticity`` is not read as
             ``vorticit`` + ``y`` when guessing.
+
+    Raises:
+        ValueError: If ``template`` does not declare exactly ``{name}``
+            and ``{dim}``, or if ``values`` is empty.
+        TypeError: If ``names`` is a bare string.
     """
 
     dim: str

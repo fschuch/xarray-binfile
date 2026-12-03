@@ -102,6 +102,10 @@ class ReadSpecs:
         order: Memory layout of the file, ``"C"`` (default) or ``"F"``.
         coord_attrs: Optional attributes attached to each coordinate, keyed
             by coordinate name (for example ``{"x": {"units": "m"}}``).
+
+    Raises:
+        ValueError: If a coordinate is not one-dimensional, or if
+            ``order`` is not ``"C"`` or ``"F"``.
     """
 
     filepath: Path

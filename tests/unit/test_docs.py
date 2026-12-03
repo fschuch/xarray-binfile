@@ -37,10 +37,12 @@ PUBLIC_MODULES = [
 
 def _raised(docstring: str | None) -> set[str]:
     """The exception names in the ``Raises:`` section of a Google docstring."""
-    section = re.search(r"^Raises:\n((?:[ \t]+.*\n?|\n)*)", docstring or "", re.M)
+    section = re.search(
+        r"^Raises:\n((?:[ \t]+.*\n?|\n)*)", docstring or "", re.MULTILINE
+    )
     if section is None:
         return set()
-    return set(re.findall(r"^[ \t]{4}(\w+):", section.group(1), re.M))
+    return set(re.findall(r"^[ \t]{4}(\w+):", section.group(1), re.MULTILINE))
 
 
 def _raised_when_built(cls) -> set[str]:
@@ -70,7 +72,6 @@ def test_some_classes_are_checked_when_built():
     assert len(_classes_checked_when_built()) >= 5
 
 
-@pytest.mark.xfail(strict=True, reason="#76: only __post_init__ says what it raises")
 @pytest.mark.parametrize(
     "cls", _classes_checked_when_built(), ids=lambda cls: cls.__qualname__
 )
@@ -78,7 +79,6 @@ def test_the_class_docstring_says_what_building_it_raises(cls):
     assert _raised_when_built(cls) <= _raised(inspect.getdoc(cls))
 
 
-@pytest.mark.xfail(strict=True, reason="#76: the marker is not registered")
 def test_the_limit_memory_marker_is_registered():
     pyproject = Path(__file__).parents[2] / "pyproject.toml"
     options = tomllib.loads(pyproject.read_text())["tool"]["pytest"]["ini_options"]
