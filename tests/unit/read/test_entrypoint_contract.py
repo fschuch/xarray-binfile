@@ -14,7 +14,6 @@ From the pyOpenSci review, https://github.com/fschuch/xarray-binfile/issues/73:
 """
 
 import io
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -65,8 +64,7 @@ def test_a_getter_error_keeps_its_type(tmp_path, error):
     with pytest.raises(error, match="inside the getter") as info:
         xr.open_dataset(tmp_path / "u.bin", engine="binfile", read_specs_getter=failing)
 
-    if sys.version_info >= (3, 11):
-        assert any("u.bin" in note for note in info.value.__notes__)
+    assert any("u.bin" in note for note in info.value.__notes__)
 
 
 def test_a_getter_value_error_stays_a_value_error(tmp_path):

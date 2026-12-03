@@ -77,8 +77,7 @@ class RawBinaryEntrypoint(BackendEntrypoint):
         except Exception as err:
             # The getter's own error goes through unchanged, so a bug in it
             # keeps its type; the note says which file it was reading.
-            if hasattr(err, "add_note"):  # pragma: no branch (False on 3.10)
-                err.add_note(f"While reading the specs of {file_path}.")
+            err.add_note(f"While reading the specs of {file_path}.")
             raise
         if isinstance(drop_variables, str):
             drop_variables = (drop_variables,)

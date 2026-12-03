@@ -51,7 +51,7 @@ It is aimed at workflows where raw binary files are part of an existing conventi
 pip install xarray-binfile
 ```
 
-Python 3.10 or later is required; xarray, Dask, and NumPy are installed as dependencies. See the [installation guide](https://docs.fschuch.com/xarray-binfile/getting-started/installation.html) for version pinning and for `pyproject.toml`, `requirements.txt`, and conda environment examples.
+Python 3.11 or later is required; xarray, Dask, and NumPy are installed as dependencies. See the [installation guide](https://docs.fschuch.com/xarray-binfile/getting-started/installation.html) for version pinning and for `pyproject.toml`, `requirements.txt`, and conda environment examples.
 
 ## Quick start
 
