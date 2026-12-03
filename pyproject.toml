@@ -51,6 +51,7 @@ docs = [
     "jupyter-book==1.0.4.post1",
     "matplotlib>=3.9.0",
     "sphinx-autobuild==2024.10.3",
+    "sphinx-design>=0.8",  # the card-header directive (docs/intro.md)
     "sphinx==7.4.7",
     "sphinx-github-changelog==1.7.2",
 ]
