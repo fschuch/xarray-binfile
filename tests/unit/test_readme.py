@@ -28,24 +28,11 @@ def _code(notebook: Path) -> str:
     )
 
 
-@pytest.mark.parametrize(
-    "tutorial",
-    [
-        pytest.param(
-            path,
-            id=path.stem,
-            marks=pytest.mark.xfail(strict=True, reason="not linked yet")
-            if path.stem == "stacked-variables"
-            else (),
-        )
-        for path in TUTORIALS
-    ],
-)
+@pytest.mark.parametrize("tutorial", TUTORIALS, ids=lambda path: path.stem)
 def test_the_readme_links_every_tutorial(tutorial):
     assert f"{DOCS_URL}tutorials/{tutorial.stem}.html" in README.read_text()
 
 
-@pytest.mark.xfail(strict=True, reason="no citation section yet")
 def test_the_readme_says_how_to_cite():
     readme = README.read_text()
 
@@ -53,7 +40,6 @@ def test_the_readme_says_how_to_cite():
     assert "CITATION.cff" in readme
 
 
-@pytest.mark.xfail(strict=True, reason="the tutorial only mentions them")
 @pytest.mark.parametrize("writer", [".to_netcdf(", ".to_zarr("])
 def test_the_write_tutorial_shows_the_conversions(writer):
     assert writer in _code(ROOT / "docs" / "tutorials" / "write.ipynb")
