@@ -75,3 +75,56 @@ def test_mean_of_an_empty_window_from_a_convention_is_nan(tmp_path):
     mean = ds.u.sel(x=slice(5, 6)).mean().values
 
     assert np.isnan(mean)
+
+
+# Found by the selection property test: xarray's indexing adapter, which the
+# backend calls, raises IndexError for an empty slice with a negative step,
+# because it takes the last element of an empty range. NumPy, and the Dask
+# path, which normalizes slices itself, give an empty array.
+NEGATIVE_STEPS = [
+    pytest.param(slice(1, 1, -1), id="start-is-stop"),
+    pytest.param(slice(0, 3, -1), id="start-before-stop"),
+    pytest.param(slice(None, -1, -1), id="stop-at-the-end"),
+    pytest.param(slice(1, 2, -2), id="larger-step"),
+]
+
+
+@pytest.mark.xfail(strict=True, raises=IndexError, reason="empty range in xarray")
+@pytest.mark.parametrize("key", NEGATIVE_STEPS)
+def test_an_empty_slice_with_a_negative_step_loads_empty(path, key):
+    ds = xr.open_dataset(path, engine="binfile", read_specs_getter=_reader)
+
+    loaded = ds.u.isel(x=key).load()
+
+    assert loaded.shape == VALUES[key].shape == (0, 4)
+
+
+@pytest.mark.parametrize("key", NEGATIVE_STEPS)
+def test_an_empty_slice_with_a_negative_step_loads_empty_with_dask_chunks(path, key):
+    ds = xr.open_dataset(
+        path, engine="binfile", read_specs_getter=_reader, chunks={"x": 1}
+    )
+
+    loaded = ds.u.isel(x=key).load()
+
+    assert loaded.shape == VALUES[key].shape == (0, 4)
+
+
+# Also found by the property test, and not the backend's to fix: with a
+# negative step and a start before the axis, xarray's lazy wrapper combines
+# the slice into one of the full length before the backend is called, then
+# raises on the mismatch with the empty coordinate. It fails loudly, never
+# with wrong values, and stays pinned here until xarray fixes it.
+@pytest.mark.xfail(
+    strict=True, raises=ValueError, reason="xarray's lazy slice composition"
+)
+@pytest.mark.parametrize("chunks", [None, {"x": 1}], ids=["lazy", "chunked"])
+def test_a_negative_step_from_before_the_axis_selects_nothing(path, chunks):
+    ds = xr.open_dataset(
+        path, engine="binfile", read_specs_getter=_reader, chunks=chunks
+    )
+    key = slice(-4, None, -1)
+
+    loaded = ds.u.isel(x=key).load()
+
+    assert loaded.shape == VALUES[key].shape == (0, 4)
