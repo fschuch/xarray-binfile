@@ -122,7 +122,7 @@ def test_an_empty_slice_with_a_negative_step_loads_empty_with_dask_chunks(path, 
 # wrapper does it from 2026.2 (earlier, the backend got an empty slice, which
 # it handles as above). xarray then raises on the mismatch with the
 # empty coordinate, so it fails loudly, never with wrong values. Pinned here
-# until Dask and xarray fix it.
+# until Dask and xarray fix it; Dask's is https://github.com/dask/dask/issues/10555.
 @pytest.mark.parametrize(
     "chunks",
     [
