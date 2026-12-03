@@ -209,6 +209,38 @@ class FolderConventions(Convention):
     the remaining name (``"epsi"``), which resolves the ambiguity between
     folders sharing one layout.
 
+    Examples:
+        Planes in one folder, volumes in another:
+
+        >>> import tempfile
+        >>> import numpy as np
+        >>> from xarray_binfile.conventions import Layout, StepIndexedFiles
+        >>> x, y = np.arange(4), np.arange(3)
+        >>> conventions = FolderConventions(
+        ...     {
+        ...         "planes": StepIndexedFiles(Layout({"x": x})),
+        ...         "volume": StepIndexedFiles(Layout({"x": x, "y": y})),
+        ...     }
+        ... )
+        >>> dataset = xr.Dataset(
+        ...     {
+        ...         "ux": (("x", "y", "time"), np.ones((4, 3, 2))),
+        ...         "uplane": (("x", "time"), np.zeros((4, 2))),
+        ...     },
+        ...     coords={"x": x, "y": y, "time": [0, 1]},
+        ... )
+        >>> with tempfile.TemporaryDirectory() as case:
+        ...     dataset.binary_engine.to_file(conventions.writer, case)
+        ...     files = [p.relative_to(case).as_posix() for p in conventions.files(case)]
+        ...     with conventions.open(case) as opened:
+        ...         xr.testing.assert_identical(opened.load(), dataset)
+        >>> for file in sorted(files):
+        ...     print(file)
+        planes/uplane-0000.bin
+        planes/uplane-0001.bin
+        volume/ux-0000.bin
+        volume/ux-0001.bin
+
     Attributes:
         conventions: Mapping of folder (relative to the dataset root, possibly
             nested such as ``"snapshots/3d"``, or ``"."`` for the root) to
@@ -439,6 +471,30 @@ class PatternConventions(Convention):
     order and keeps the first whose ``reader`` accepts the filename, so list
     the most specific pattern first. Writing offers the array to every
     convention and requires exactly one of them to accept it.
+
+    Examples:
+        A time series next to a static field, in one folder:
+
+        >>> import tempfile
+        >>> import numpy as np
+        >>> from xarray_binfile.conventions import Layout, StaticFiles, StepIndexedFiles
+        >>> layout = Layout({"x": np.arange(4)})
+        >>> conventions = PatternConventions(
+        ...     [StepIndexedFiles(layout), StaticFiles(layout, pattern="{name}.bin")]
+        ... )
+        >>> dataset = xr.Dataset(
+        ...     {"ux": (("x", "time"), np.ones((4, 2))), "epsi": ("x", np.ones(4))},
+        ...     coords={"x": np.arange(4), "time": [0, 1]},
+        ... )
+        >>> with tempfile.TemporaryDirectory() as case:
+        ...     dataset.binary_engine.to_file(conventions.writer, case)
+        ...     files = sorted(p.name for p in conventions.files(case))
+        ...     with conventions.open(case) as opened:
+        ...         dims = {name: opened[name].dims for name in sorted(opened.data_vars)}
+        >>> files
+        ['epsi.bin', 'ux-0000.bin', 'ux-0001.bin']
+        >>> dims
+        {'epsi': ('x',), 'ux': ('x', 'time')}
 
     Attributes:
         conventions: The conventions to try, most specific first.

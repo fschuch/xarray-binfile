@@ -31,7 +31,6 @@ def _python_blocks(markdown: str) -> list[str]:
     return [code for options, code in blocks if "notest" not in options]
 
 
-@pytest.mark.xfail(strict=True, reason="no docstring example yet")
 @pytest.mark.parametrize(
     "cls", [FolderConventions, PatternConventions], ids=lambda cls: cls.__name__
 )
@@ -39,7 +38,6 @@ def test_the_composite_conventions_have_docstring_examples(cls):
     assert ">>> " in inspect.getdoc(cls)
 
 
-@pytest.mark.xfail(strict=True, reason="no runnable example on the page yet")
 @pytest.mark.parametrize(
     "usage",
     ["ReadSpecs(", "WriteSpecs(", 'order="F"', "name_of=", "drop_variables="],
