@@ -133,6 +133,30 @@ from xarray_binfile.conventions import StaticFiles
 static = StaticFiles(layout, pattern="{name}.bin")
 ```
 
+### Choosing what to open and what to write
+
+`open()` takes `variables=` to open only some variables and `drop_variables=` to leave some out, and the files it skips are never opened. On write, `name_of` gives an array another name on disk than its own, here from an attribute:
+
+```python continuation fixture:output_dir
+import xarray as xr
+
+steps = StepIndexedFiles(layout, name_of=lambda da: da.attrs.get("file_name", da.name))
+
+shape = (*layout.shape, 1)
+coords = {**layout.coords, "time": [1]}
+pressure = xr.DataArray(
+    np.zeros(shape, "<f4"), coords=coords, name="pressure", attrs={"file_name": "pp"}
+)
+velocity = xr.DataArray(np.ones(shape, "<f4"), coords=coords, name="ux")
+folder = output_dir / "named"
+folder.mkdir(exist_ok=True)
+pressure.binary_engine.to_file(steps.writer, folder)  # pp-0001.bin
+velocity.binary_engine.to_file(steps.writer, folder)  # ux-0001.bin
+
+assert list(steps.open(folder, drop_variables="ux").data_vars) == ["pp"]
+assert list(steps.open(folder, variables=["ux"]).data_vars) == ["ux"]
+```
+
 (stacked-variables)=
 
 ### Stacked variables
@@ -236,6 +260,42 @@ Write specs getter:
 1. Yield one `WriteSpecs` object per output file, with `sub_array` transposed to the on-disk dimension order.
 1. Keep each `sub_array` small enough to fit in memory, since it is fully materialized before its file is written.
 1. Use deterministic filename rules that your read getter can parse back.
+
+For example, a Fortran program that writes each variable to its own `<name>.dat`, unformatted and in stream access, with `x` varying fastest. Its getters build `ReadSpecs` and `WriteSpecs` directly, with `order="F"`:
+
+```python fixture:output_dir
+import numpy as np
+import xarray as xr
+
+from xarray_binfile import ReadSpecs, WriteSpecs
+
+coords = {"x": np.linspace(0.0, 1.0, 4), "y": np.linspace(0.0, 2.0, 3)}
+
+
+def reader(path):
+    return ReadSpecs(filepath=path, dtype="<f8", coords=coords, name=path.stem, order="F")
+
+
+def writer(data_array):
+    yield WriteSpecs(
+        filename=f"{data_array.name}.dat",
+        sub_array=data_array.transpose("x", "y"),
+        dtype="<f8",
+        order="F",
+    )
+
+
+field = xr.DataArray(np.arange(12.0).reshape(4, 3), coords=coords, name="p")
+field.binary_engine.to_file(writer, output_dir)
+
+# In Fortran order, the file starts with every x at the first y
+assert np.array_equal(np.fromfile(output_dir / "p.dat")[:4], field.isel(y=0))
+
+opened = xr.open_dataset(output_dir / "p.dat", engine="binfile", read_specs_getter=reader)
+xr.testing.assert_identical(opened["p"], field)
+```
+
+Pass `writer` to `to_file` and `reader` to `xr.open_dataset` or `xr.open_mfdataset`, as with the shipped conventions. To get `files()` and `open()` as well, subclass `Convention` and define the two as its `reader` and `writer` methods.
 
 ## Validation checklist for custom implementations
 
