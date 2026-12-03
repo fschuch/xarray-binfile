@@ -60,6 +60,10 @@ class Layout:
             that keeps your dimension names in their natural order.
         coord_attrs: Optional attributes attached to each coordinate on read,
             keyed by dimension name (for example ``{"x": {"units": "m"}}``).
+
+    Raises:
+        ValueError: If a coordinate is not one-dimensional, or if
+            ``order`` is not ``"C"`` or ``"F"``.
     """
 
     coords: Mapping[str, ArrayLike]

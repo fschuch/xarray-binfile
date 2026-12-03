@@ -51,6 +51,7 @@ docs = [
     "jupyter-book==1.0.4.post1",
     "matplotlib>=3.9.0",
     "sphinx-autobuild==2024.10.3",
+    "sphinx-design>=0.8",  # the card-header directive (docs/intro.md)
     "sphinx==7.4.7",
     "sphinx-github-changelog==1.7.2",
 ]
@@ -70,6 +71,11 @@ addopts = [
     "--markdown-docs",
 ]
 testpaths = ["tests", "src", "docs"]
+markers = [
+    # From pytest-memray, which is not installed on Windows: registered here
+    # so pytest does not warn about an unknown marker there.
+    "limit_memory(limit): fail the test if it allocates more than limit (pytest-memray)",
+]
 
 [tool.coverage.run]
 branch = true
@@ -157,7 +163,8 @@ python = "3.13"
 
 [tool.hatch.envs.docs.scripts]
 config = "jupyter-book config sphinx docs {args}"
-build = ["config", "jupyter-book build docs --path-output build {args}"]
+# -W --keep-going: fail on any warning, after listing them all
+build = ["config", "jupyter-book build docs --path-output build -W --keep-going {args}"]
 serve = [
     "config",
     "sphinx-autobuild docs build/_build/html --open-browser --watch src/xarray_binfile {args}",

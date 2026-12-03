@@ -219,6 +219,12 @@ class FilenamePattern:
         exact_width: Whether zero-filled integers match exactly their width.
         fields: Field names in the order they appear in ``template``.
         regex: Compiled regular expression equivalent to ``template``.
+
+    Raises:
+        ValueError: If the template has no fields, has a field whose name
+            is not an identifier (``{0}``, ``{a.b}``), repeats a field,
+            uses a conversion flag (``!r``), or uses an unsupported
+            specification.
     """
 
     template: str

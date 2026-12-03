@@ -204,6 +204,7 @@ class _ConventionBase(Convention):
 
         Raises:
             ValueError: If the pattern misses a required field.
+            TypeError: If ``names`` is a bare string, not a collection of names.
         """
         object.__setattr__(self, "stacks", tuple(self.stacks))
         if isinstance(self.names, str):
@@ -429,6 +430,10 @@ class StaticFiles(_ConventionBase):
         pattern (FilenamePattern): Filename pattern declaring ``{name}``. Defaults to ``"{name}.bin"``.
             The other attributes are shared with every shipped convention: ``layout``,
             ``check_coords``, ``stacks``, ``name_of`` and ``names``.
+
+    Raises:
+        ValueError: If ``pattern`` does not declare ``{name}``.
+        TypeError: If ``names`` is a bare string, not a collection of names.
     """
 
     pattern: _PatternField = _PatternField("{name}.bin")
@@ -554,6 +559,12 @@ class StepIndexedFiles(_SplitAlongDimension):
         time_step: Interval between consecutive steps, a finite positive
             number. When ``None`` the ``time`` coordinate is the integer step
             itself.
+
+    Raises:
+        ValueError: If ``pattern`` does not declare ``{name}`` and
+            ``{step}``, or if ``time_step`` is zero, negative, NaN or
+            infinite.
+        TypeError: If ``names`` is a bare string, not a collection of names.
     """
 
     pattern: _PatternField = _PatternField("{name}-{step:04d}.bin")
@@ -645,6 +656,11 @@ class TimeStampedFiles(_SplitAlongDimension):
             Defaults to ``"{name}-{time:.3f}.bin"``.
         time_dim: Name of the dimension split across files. Defaults to ``"time"``.
         time_dtype: Optional dtype for the ``time`` coordinate on read.
+
+    Raises:
+        ValueError: If ``pattern`` does not declare ``{name}`` and
+            ``{time}``.
+        TypeError: If ``names`` is a bare string, not a collection of names.
     """
 
     pattern: _PatternField = _PatternField("{name}-{time:.3f}.bin")

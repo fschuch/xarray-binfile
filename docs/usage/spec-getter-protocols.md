@@ -75,7 +75,7 @@ Every shipped convention also offers:
 
 - `files(directory)`: the files in a folder that follow its pattern, and `open(directory, ...)`: those files as one lazy dataset through `xarray.open_mfdataset`, with `variables=[...]` to open a subset, `drop_variables=[...]` to leave some out, and any other keyword (`chunks`, `parallel`) forwarded. Both take a name or a list of names, as found on disk (`"ux"`) or as stacked (`"u"` for `ux`, `uy` and `uz`), and the files they leave out are never opened. Plain `xarray.open_mfdataset(..., drop_variables=...)` works with the backend too, but each dropped file keeps its coordinates, as a netCDF file keeps its dimensions, so steps only the dropped variable has reach the dataset; filter the paths, or use `open()`, to leave a variable out entirely. Variables with the same dimensions are expected at the same positions, for example every snapshot: when one misses a snapshot, `open()` names the gap instead of letting xarray fill it with NaN, which would turn integers into floats, and writing the dataset back would create the missing file. Pass `join="outer"` to accept that. Without `chunks`, files larger than Dask's `array.chunk-size` are split into slabs along their slowest axis on disk, and smaller files stay one chunk each; see {ref}`Plan chunks for how you read the data <plan-chunks>`. Discovery is driven by the anchored pattern only, so unrelated files in the data folder (an XDMF index, notes, backups, hidden files, the temporary files of an interrupted write) are never opened
 - `names`: the variable names the convention accepts. When the pattern alone is too permissive, for example a bare `"{name}"` template for extension-less files that would also match `README` or `Makefile`, `names=("epsilon",)` restricts reading, discovery and writing to the listed variables, and lets a `PatternConventions` move on to the next member. With `stacks`, list the stacked names (`("u", "pp")` for `ux`, `uy`, `uz` and `pp`): reading accepts a file whose name, or the name it is stacked into, is listed, so names as found on disk work when reading too. A file name that reads more than one way takes the reading that leads to a listed name, so `names=("phi1",)` stacks `phi11` and `phi12` back into `phi1`
-- `stacks`: dimensions encoded in the variable names, see [Stacked variables](#stacked-variables)
+- `stacks`: dimensions encoded in the variable names, see {ref}`Stacked variables <stacked-variables>`
 - `name_of`: a hook returning the name to write an array under, in place of `data_array.name` (for example `lambda da: da.attrs["file_name"]`)
 - `time_dtype` (time-series conventions): the dtype of the `time` coordinate on read, for example `np.float32` to match single-precision data. Most operations keep float32 data in float32 with either time dtype; a float32 time matters when the time values enter the arithmetic, as in `integrate("time")` or `u * u.time`, which otherwise give float64 results. With `StepIndexedFiles`, float32 times write back to their steps within a few units in the last place.
 
@@ -132,6 +132,8 @@ from xarray_binfile.conventions import StaticFiles
 
 static = StaticFiles(layout, pattern="{name}.bin")
 ```
+
+(stacked-variables)=
 
 ### Stacked variables
 

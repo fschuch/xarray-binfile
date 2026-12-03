@@ -70,7 +70,10 @@ sphinx:
         - "https://docs.dask.org/en/stable/"
         - null
 
-    napoleon_include_special_with_doc: true
+    # Special methods are shown only where api-reference.rst lists them
+    # (``__call__``). ``__post_init__`` is left out: what building a class
+    # refuses is in the class docstring's "Raises:" section instead.
+    napoleon_include_special_with_doc: false
     napoleon_google_docstring: true
     napoleon_numpy_docstring: false
     # Render "Attributes:" sections as :ivar: fields instead of .. attribute::
