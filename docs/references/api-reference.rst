@@ -45,7 +45,21 @@ Conventions
    :members:
    :show-inheritance:
    :imported-members:
+   :inherited-members: ValueError, object
    :special-members: __call__
+
+.. _shared-convention-arguments:
+
+Shared convention arguments
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+:class:`~xarray_binfile.conventions.StaticFiles`,
+:class:`~xarray_binfile.conventions.StepIndexedFiles` and
+:class:`~xarray_binfile.conventions.TimeStampedFiles` take these arguments
+from the base class they share, as keywords, next to their own:
+
+.. autoclass:: xarray_binfile.conventions.getters._ConventionBase
+   :no-index:
 
 
 Tutorial helpers
