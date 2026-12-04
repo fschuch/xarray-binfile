@@ -393,6 +393,8 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-write-specifications">Custom write specifications</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#writing-over-the-inputs">Writing over the inputs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#converting-to-netcdf-or-zarr">Converting to netCDF or Zarr</a></li>
 </ul>
             </nav>
         </div>
@@ -438,7 +440,7 @@
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(PosixPath('/tmp/tmpbu06hd8h'), PosixPath('/tmp/tmp0uqbtn6e'))
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(PosixPath('/tmp/tmpxm1pos7x'), PosixPath('/tmp/tmp3ttkf7ka'))
 </pre></div>
 </div>
 </div>
@@ -511,37 +513,67 @@
 <style>/* CSS stylesheet for displaying xarray objects in notebooks */
 
 :root {
+  /* VS Code: tint the rows with a bit of the text color, which works for light
+     and dark themes. Invalid, and so ignored below, outside of VS Code. */
+  --xr-vscode-row-even: color-mix(
+    in srgb,
+    var(--vscode-editor-foreground) 3%,
+    var(--vscode-editor-background)
+  );
+  --xr-vscode-row-odd: color-mix(
+    in srgb,
+    var(--vscode-editor-foreground) 7%,
+    var(--vscode-editor-background)
+  );
   --xr-font-color0: var(
-    --jp-content-font-color0,
-    var(--pst-color-text-base rgba(0, 0, 0, 1))
+    --vscode-editor-foreground,
+    var(--jp-content-font-color0, var(--pst-color-text-base, rgba(0, 0, 0, 1)))
   );
   --xr-font-color2: var(
-    --jp-content-font-color2,
-    var(--pst-color-text-base, rgba(0, 0, 0, 0.54))
+    --vscode-descriptionForeground,
+    var(
+      --jp-content-font-color2,
+      var(--pst-color-text-base, rgba(0, 0, 0, 0.54))
+    )
   );
   --xr-font-color3: var(
-    --jp-content-font-color3,
-    var(--pst-color-text-base, rgba(0, 0, 0, 0.38))
+    --vscode-disabledForeground,
+    var(
+      --jp-content-font-color3,
+      var(--pst-color-text-base, rgba(0, 0, 0, 0.38))
+    )
   );
   --xr-border-color: var(
-    --jp-border-color2,
-    hsl(from var(--pst-color-on-background, white) h s calc(l - 10))
+    --vscode-panel-border,
+    var(
+      --jp-border-color2,
+      hsl(from var(--pst-color-on-background, white) h s calc(l - 10))
+    )
   );
   --xr-disabled-color: var(
-    --jp-layout-color3,
-    hsl(from var(--pst-color-on-background, white) h s calc(l - 40))
+    --vscode-disabledForeground,
+    var(
+      --jp-layout-color3,
+      hsl(from var(--pst-color-on-background, white) h s calc(l - 40))
+    )
   );
   --xr-background-color: var(
-    --jp-layout-color0,
-    var(--pst-color-on-background, white)
+    --vscode-editor-background,
+    var(--jp-layout-color0, var(--pst-color-on-background, white))
   );
   --xr-background-color-row-even: var(
-    --jp-layout-color1,
-    hsl(from var(--pst-color-on-background, white) h s calc(l - 5))
+    --xr-vscode-row-even,
+    var(
+      --jp-layout-color1,
+      hsl(from var(--pst-color-on-background, white) h s calc(l - 5))
+    )
   );
   --xr-background-color-row-odd: var(
-    --jp-layout-color2,
-    hsl(from var(--pst-color-on-background, white) h s calc(l - 15))
+    --xr-vscode-row-odd,
+    var(
+      --jp-layout-color2,
+      hsl(from var(--pst-color-on-background, white) h s calc(l - 15))
+    )
   );
 }
 
@@ -550,36 +582,57 @@ html[data-theme="dark"],
 body[data-theme="dark"],
 body.vscode-dark {
   --xr-font-color0: var(
-    --jp-content-font-color0,
-    var(--pst-color-text-base, rgba(255, 255, 255, 1))
+    --vscode-editor-foreground,
+    var(
+      --jp-content-font-color0,
+      var(--pst-color-text-base, rgba(255, 255, 255, 1))
+    )
   );
   --xr-font-color2: var(
-    --jp-content-font-color2,
-    var(--pst-color-text-base, rgba(255, 255, 255, 0.54))
+    --vscode-descriptionForeground,
+    var(
+      --jp-content-font-color2,
+      var(--pst-color-text-base, rgba(255, 255, 255, 0.54))
+    )
   );
   --xr-font-color3: var(
-    --jp-content-font-color3,
-    var(--pst-color-text-base, rgba(255, 255, 255, 0.38))
+    --vscode-disabledForeground,
+    var(
+      --jp-content-font-color3,
+      var(--pst-color-text-base, rgba(255, 255, 255, 0.38))
+    )
   );
   --xr-border-color: var(
-    --jp-border-color2,
-    hsl(from var(--pst-color-on-background, #111111) h s calc(l + 10))
+    --vscode-panel-border,
+    var(
+      --jp-border-color2,
+      hsl(from var(--pst-color-on-background, #111111) h s calc(l + 10))
+    )
   );
   --xr-disabled-color: var(
-    --jp-layout-color3,
-    hsl(from var(--pst-color-on-background, #111111) h s calc(l + 40))
+    --vscode-disabledForeground,
+    var(
+      --jp-layout-color3,
+      hsl(from var(--pst-color-on-background, #111111) h s calc(l + 40))
+    )
   );
   --xr-background-color: var(
-    --jp-layout-color0,
-    var(--pst-color-on-background, #111111)
+    --vscode-editor-background,
+    var(--jp-layout-color0, var(--pst-color-on-background, #111111))
   );
   --xr-background-color-row-even: var(
-    --jp-layout-color1,
-    hsl(from var(--pst-color-on-background, #111111) h s calc(l + 5))
+    --xr-vscode-row-even,
+    var(
+      --jp-layout-color1,
+      hsl(from var(--pst-color-on-background, #111111) h s calc(l + 5))
+    )
   );
   --xr-background-color-row-odd: var(
-    --jp-layout-color2,
-    hsl(from var(--pst-color-on-background, #111111) h s calc(l + 15))
+    --xr-vscode-row-odd,
+    var(
+      --jp-layout-color2,
+      hsl(from var(--pst-color-on-background, #111111) h s calc(l + 15))
+    )
   );
 }
 
@@ -732,6 +785,20 @@ body.vscode-dark {
   grid-column: 2 / -1;
 }
 
+/* leave the icon columns for the toggles of all attributes and data */
+.xr-section-inline-details.xr-has-toggle-all {
+  grid-column: 2 / 5;
+}
+
+.xr-all-attrs-in + label,
+.xr-all-data-in + label {
+  padding: 4px 1px 0;
+}
+
+.xr-section-summary-in:not(:checked) ~ input + label {
+  visibility: hidden;
+}
+
 .xr-section-details {
   grid-column: 1 / -1;
   margin-top: 4px;
@@ -874,6 +941,15 @@ body.vscode-dark {
   display: contents;
 }
 
+/* row color, also used by hovered attribute names in the expanded attributes */
+.xr-var-item {
+  --xr-row-color: var(--xr-background-color-row-even);
+}
+
+.xr-var-list > li:nth-child(odd) {
+  --xr-row-color: var(--xr-background-color-row-odd);
+}
+
 .xr-var-item > div,
 .xr-var-item label,
 .xr-var-item > .xr-var-name span {
@@ -942,8 +1018,8 @@ body.vscode-dark {
 .xr-index-data {
   display: none;
   border-top: 2px dotted var(--xr-background-color);
-  padding-bottom: 20px !important;
-  padding-top: 10px !important;
+  padding-bottom: 6px !important;
+  padding-top: 4px !important;
 }
 
 .xr-var-attrs-in + label,
@@ -958,6 +1034,37 @@ body.vscode-dark {
   display: block;
 }
 
+/* the toggles of a section invert the shown attributes and data of all items */
+.xr-all-attrs-in:checked
+  ~ .xr-section-details
+  .xr-var-attrs-in:enabled:not(:checked)
+  ~ .xr-var-attrs,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-var-data-in:not(:checked)
+  ~ .xr-var-data,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-index-data-in:not(:checked)
+  ~ .xr-index-data {
+  display: block;
+}
+
+.xr-all-attrs-in:checked
+  ~ .xr-section-details
+  .xr-var-attrs-in:checked
+  ~ .xr-var-attrs,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-var-data-in:checked
+  ~ .xr-var-data,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-index-data-in:checked
+  ~ .xr-index-data {
+  display: none;
+}
+
 .xr-var-data > table {
   float: right;
 }
@@ -966,6 +1073,11 @@ body.vscode-dark {
 .xr-index-data > pre,
 .xr-var-data > table > tbody > tr {
   background-color: transparent !important;
+}
+
+.xr-var-data > pre,
+.xr-index-data > pre {
+  margin: 0 !important;
 }
 
 .xr-var-name span,
@@ -990,6 +1102,18 @@ dl.xr-attrs {
   grid-template-columns: 125px auto;
 }
 
+/* indent the attributes and data of a variable below its name, keeping the
+   attribute values aligned with the dimensions */
+.xr-var-attrs > dl.xr-attrs {
+  padding-left: 40px !important;
+  grid-template-columns: 110px auto;
+}
+
+.xr-var-data,
+.xr-index-data {
+  padding-left: 40px !important;
+}
+
 .xr-attrs dt,
 .xr-attrs dd {
   padding: 0;
@@ -1002,11 +1126,12 @@ dl.xr-attrs {
 .xr-attrs dt {
   font-weight: normal;
   grid-column: 1;
+  color: var(--xr-font-color2);
 }
 
 .xr-attrs dt:hover span {
   display: inline-block;
-  background: var(--xr-background-color);
+  background: var(--xr-row-color, var(--xr-background-color));
   padding-right: 10px;
 }
 
@@ -1030,10 +1155,64 @@ dl.xr-attrs {
 
 .xr-var-attrs-in:checked + label > .xr-icon-file-text2,
 .xr-var-data-in:checked + label > .xr-icon-database,
-.xr-index-data-in:checked + label > .xr-icon-database {
+.xr-index-data-in:checked + label > .xr-icon-database,
+.xr-all-attrs-in:checked + label > .xr-icon-file-text2,
+.xr-all-data-in:checked + label > .xr-icon-database,
+.xr-all-attrs-in:checked
+  ~ .xr-section-details
+  .xr-var-attrs-in:enabled:not(:checked)
+  + label
+  > .xr-icon-file-text2,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-var-data-in:not(:checked)
+  + label
+  > .xr-icon-database,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-index-data-in:not(:checked)
+  + label
+  > .xr-icon-database {
   color: var(--xr-font-color0);
   filter: drop-shadow(1px 1px 5px var(--xr-font-color2));
   stroke-width: 0.8px;
+}
+
+/* partial state of the toggles of a section, if single items are inverted */
+.xr-section-item:has(.xr-var-attrs-in:enabled:checked)
+  > .xr-all-attrs-in:checked
+  + label
+  > .xr-icon-file-text2,
+.xr-section-item:has(.xr-var-data-in:checked)
+  > .xr-all-data-in:checked
+  + label
+  > .xr-icon-database,
+.xr-section-item:has(.xr-index-data-in:checked)
+  > .xr-all-data-in:checked
+  + label
+  > .xr-icon-database {
+  filter: none;
+  stroke-width: 0;
+}
+
+.xr-all-attrs-in:checked
+  ~ .xr-section-details
+  .xr-var-attrs-in:checked
+  + label
+  > .xr-icon-file-text2,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-var-data-in:checked
+  + label
+  > .xr-icon-database,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-index-data-in:checked
+  + label
+  > .xr-icon-database {
+  color: inherit;
+  filter: none;
+  stroke-width: 0;
 }
 </style><pre class='xr-text-repr-fallback'>&lt;xarray.Dataset&gt; Size: 498kB
 Dimensions:  (x: 24, y: 18, z: 12, time: 8)
@@ -1045,14 +1224,14 @@ Coordinates:
 Data variables:
     ux       (x, y, z, time) float32 166kB dask.array&lt;chunksize=(6, 6, 4, 1), meta=np.ndarray&gt;
     uy       (x, y, z, time) float32 166kB dask.array&lt;chunksize=(6, 6, 4, 1), meta=np.ndarray&gt;
-    uz       (x, y, z, time) float32 166kB dask.array&lt;chunksize=(6, 6, 4, 1), meta=np.ndarray&gt;</pre><div class='xr-wrap' style='display:none'><div class='xr-header'><div class='xr-obj-type'>xarray.Dataset</div></div><ul class='xr-sections'><li class='xr-section-item'><input id='section-aaa90726-cc19-4863-a3e4-95b9f9d81192' class='xr-section-summary-in' type='checkbox' disabled /><label for='section-aaa90726-cc19-4863-a3e4-95b9f9d81192' class='xr-section-summary'>Dimensions:</label><div class='xr-section-inline-details'><ul class='xr-dim-list'><li><span class='xr-has-index'>x</span>: 24</li><li><span class='xr-has-index'>y</span>: 18</li><li><span class='xr-has-index'>z</span>: 12</li><li><span class='xr-has-index'>time</span>: 8</li></ul></div></li><li class='xr-section-item'><input id='section-7df2b845-e91a-48f1-9600-19b405c1d2f0' class='xr-section-summary-in' type='checkbox' checked /><label for='section-7df2b845-e91a-48f1-9600-19b405c1d2f0' class='xr-section-summary' title='Expand/collapse section'>Coordinates: <span>(4)</span></label><div class='xr-section-inline-details'></div><div class='xr-section-details'><ul class='xr-var-list'><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>x</span></div><div class='xr-var-dims'>(x)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>0.0 0.08696 0.1739 ... 1.913 2.0</div><input id='attrs-7c0b5516-71c1-44a3-bb96-c028f36eef3d' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-7c0b5516-71c1-44a3-bb96-c028f36eef3d' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-ef8facbc-98cf-4a9d-83f1-ffb4064b9020' class='xr-var-data-in' type='checkbox'><label for='data-ef8facbc-98cf-4a9d-83f1-ffb4064b9020' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0.      , 0.086957, 0.173913, 0.26087 , 0.347826, 0.434783, 0.521739,
+    uz       (x, y, z, time) float32 166kB dask.array&lt;chunksize=(6, 6, 4, 1), meta=np.ndarray&gt;</pre><div class='xr-wrap' style='display:none'><div class='xr-header'><div class='xr-obj-type'>xarray.Dataset</div></div><ul class='xr-sections'><li class='xr-section-item'><input id='section-f0987aae-4cbc-4dba-a896-2cb51e80e506' class='xr-section-summary-in' type='checkbox' disabled /><label for='section-f0987aae-4cbc-4dba-a896-2cb51e80e506' class='xr-section-summary'>Dimensions:</label><div class='xr-section-inline-details'><ul class='xr-dim-list'><li><span class='xr-has-index'>x</span>: 24</li><li><span class='xr-has-index'>y</span>: 18</li><li><span class='xr-has-index'>z</span>: 12</li><li><span class='xr-has-index'>time</span>: 8</li></ul></div></li><li class='xr-section-item'><input id='section-f7563f63-0831-4bc7-b8c8-6943fd9186af' class='xr-section-summary-in' type='checkbox' checked /><label for='section-f7563f63-0831-4bc7-b8c8-6943fd9186af' class='xr-section-summary' title='Expand/collapse section'>Coordinates: <span>(4)</span></label><div class='xr-section-inline-details xr-has-toggle-all'></div><input id='attrs-all-dc964373-07e9-4c61-be07-5d6d85b75404' class='xr-all-attrs-in' type='checkbox' disabled><label for='attrs-all-dc964373-07e9-4c61-be07-5d6d85b75404' title='Show/Hide all attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-all-5fed012d-4418-43e9-aa80-15688a88ee55' class='xr-all-data-in' type='checkbox'><label for='data-all-5fed012d-4418-43e9-aa80-15688a88ee55' title='Show/Hide all data reprs'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-section-details'><ul class='xr-var-list'><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>x</span></div><div class='xr-var-dims'>(x)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>0.0 0.08696 0.1739 ... 1.913 2.0</div><input id='attrs-c41c12fb-1eb6-458f-ae88-d93ae4783fb2' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-c41c12fb-1eb6-458f-ae88-d93ae4783fb2' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-9ffada8d-1828-4902-b76f-4ab8f8761671' class='xr-var-data-in' type='checkbox'><label for='data-9ffada8d-1828-4902-b76f-4ab8f8761671' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0.      , 0.086957, 0.173913, 0.26087 , 0.347826, 0.434783, 0.521739,
        0.608696, 0.695652, 0.782609, 0.869565, 0.956522, 1.043478, 1.130435,
        1.217391, 1.304348, 1.391304, 1.478261, 1.565217, 1.652174, 1.73913 ,
-       1.826087, 1.913043, 2.      ], dtype=float32)</pre></div></li><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>y</span></div><div class='xr-var-dims'>(y)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>-1.0 -0.8824 -0.7647 ... 0.8824 1.0</div><input id='attrs-d9cf7822-5aae-4a8d-a1d1-3cb812822234' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-d9cf7822-5aae-4a8d-a1d1-3cb812822234' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-b7505f96-f567-4328-8c59-a46be57001e0' class='xr-var-data-in' type='checkbox'><label for='data-b7505f96-f567-4328-8c59-a46be57001e0' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([-1.      , -0.882353, -0.764706, -0.647059, -0.529412, -0.411765,
+       1.826087, 1.913043, 2.      ], dtype=float32)</pre></div></li><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>y</span></div><div class='xr-var-dims'>(y)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>-1.0 -0.8824 -0.7647 ... 0.8824 1.0</div><input id='attrs-657f6136-a522-495e-be7e-85b6aabb4695' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-657f6136-a522-495e-be7e-85b6aabb4695' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-faf8cbe5-76f8-44e2-915f-aa64cb954411' class='xr-var-data-in' type='checkbox'><label for='data-faf8cbe5-76f8-44e2-915f-aa64cb954411' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([-1.      , -0.882353, -0.764706, -0.647059, -0.529412, -0.411765,
        -0.294118, -0.176471, -0.058824,  0.058824,  0.176471,  0.294118,
         0.411765,  0.529412,  0.647059,  0.764706,  0.882353,  1.      ],
-      dtype=float32)</pre></div></li><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>z</span></div><div class='xr-var-dims'>(z)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>0.0 0.1364 0.2727 ... 1.364 1.5</div><input id='attrs-bfc8f79e-6058-4e30-85bd-a59fcae8a711' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-bfc8f79e-6058-4e30-85bd-a59fcae8a711' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-ae462829-fb41-455f-8ecf-e95cb93cb494' class='xr-var-data-in' type='checkbox'><label for='data-ae462829-fb41-455f-8ecf-e95cb93cb494' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0.      , 0.136364, 0.272727, 0.409091, 0.545455, 0.681818, 0.818182,
-       0.954545, 1.090909, 1.227273, 1.363636, 1.5     ], dtype=float32)</pre></div></li><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>time</span></div><div class='xr-var-dims'>(time)</div><div class='xr-var-dtype'>int64</div><div class='xr-var-preview xr-preview'>0 1 2 3 4 5 6 7</div><input id='attrs-9edb9a62-dfb6-46a3-8c6c-57f86657e5d9' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-9edb9a62-dfb6-46a3-8c6c-57f86657e5d9' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-4c0f0e38-ac19-409d-a322-81ab6f82d0cb' class='xr-var-data-in' type='checkbox'><label for='data-4c0f0e38-ac19-409d-a322-81ab6f82d0cb' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0, 1, 2, 3, 4, 5, 6, 7])</pre></div></li></ul></div></li><li class='xr-section-item'><input id='section-2b43c80f-25ed-4629-9a03-1db42deb8026' class='xr-section-summary-in' type='checkbox' checked /><label for='section-2b43c80f-25ed-4629-9a03-1db42deb8026' class='xr-section-summary' title='Expand/collapse section'>Data variables: <span>(3)</span></label><div class='xr-section-inline-details'></div><div class='xr-section-details'><ul class='xr-var-list'><li class='xr-var-item'><div class='xr-var-name'><span>ux</span></div><div class='xr-var-dims'>(x, y, z, time)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>dask.array&lt;chunksize=(6, 6, 4, 1), meta=np.ndarray&gt;</div><input id='attrs-05928b1e-dbe7-4a8b-b093-f7b009aaec6a' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-05928b1e-dbe7-4a8b-b093-f7b009aaec6a' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-cb2a551a-abab-4d34-b570-d28b092e75cc' class='xr-var-data-in' type='checkbox'><label for='data-cb2a551a-abab-4d34-b570-d28b092e75cc' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><table>
+      dtype=float32)</pre></div></li><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>z</span></div><div class='xr-var-dims'>(z)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>0.0 0.1364 0.2727 ... 1.364 1.5</div><input id='attrs-091320c2-84d4-47b6-88d3-da991c640c9c' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-091320c2-84d4-47b6-88d3-da991c640c9c' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-a4919b85-d182-44c7-b602-265f0d61c150' class='xr-var-data-in' type='checkbox'><label for='data-a4919b85-d182-44c7-b602-265f0d61c150' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0.      , 0.136364, 0.272727, 0.409091, 0.545455, 0.681818, 0.818182,
+       0.954545, 1.090909, 1.227273, 1.363636, 1.5     ], dtype=float32)</pre></div></li><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>time</span></div><div class='xr-var-dims'>(time)</div><div class='xr-var-dtype'>int64</div><div class='xr-var-preview xr-preview'>0 1 2 3 4 5 6 7</div><input id='attrs-f9a47280-2cbd-4170-bb55-50a4fd9e3cc0' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-f9a47280-2cbd-4170-bb55-50a4fd9e3cc0' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-b5a8611f-03f4-48af-a6d8-203d29c6c7bd' class='xr-var-data-in' type='checkbox'><label for='data-b5a8611f-03f4-48af-a6d8-203d29c6c7bd' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0, 1, 2, 3, 4, 5, 6, 7])</pre></div></li></ul></div></li><li class='xr-section-item'><input id='section-1cc65489-2851-405e-ad10-f33c9c1e217c' class='xr-section-summary-in' type='checkbox' checked /><label for='section-1cc65489-2851-405e-ad10-f33c9c1e217c' class='xr-section-summary' title='Expand/collapse section'>Data variables: <span>(3)</span></label><div class='xr-section-inline-details xr-has-toggle-all'></div><input id='attrs-all-f0a8d9fd-1965-4c6e-a907-746447709941' class='xr-all-attrs-in' type='checkbox' disabled><label for='attrs-all-f0a8d9fd-1965-4c6e-a907-746447709941' title='Show/Hide all attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-all-b7086772-8dee-474c-98c4-90c721636fb9' class='xr-all-data-in' type='checkbox'><label for='data-all-b7086772-8dee-474c-98c4-90c721636fb9' title='Show/Hide all data reprs'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-section-details'><ul class='xr-var-list'><li class='xr-var-item'><div class='xr-var-name'><span>ux</span></div><div class='xr-var-dims'>(x, y, z, time)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>dask.array&lt;chunksize=(6, 6, 4, 1), meta=np.ndarray&gt;</div><input id='attrs-15e6b1af-e462-430d-a634-c6bad8f157b9' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-15e6b1af-e462-430d-a634-c6bad8f157b9' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-a6c9babd-80a7-47d4-8bec-d6081c241c2a' class='xr-var-data-in' type='checkbox'><label for='data-a6c9babd-80a7-47d4-8bec-d6081c241c2a' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><table>
     <tr>
         <td>
             <table style="border-collapse: collapse;">
@@ -1171,7 +1350,7 @@ Data variables:
 </svg>
         </td>
     </tr>
-</table></div></li><li class='xr-var-item'><div class='xr-var-name'><span>uy</span></div><div class='xr-var-dims'>(x, y, z, time)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>dask.array&lt;chunksize=(6, 6, 4, 1), meta=np.ndarray&gt;</div><input id='attrs-70874de7-acc9-45cb-9f4f-ec6535fd9175' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-70874de7-acc9-45cb-9f4f-ec6535fd9175' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-e34ae9d8-4999-40f9-a34d-1d4682c684a5' class='xr-var-data-in' type='checkbox'><label for='data-e34ae9d8-4999-40f9-a34d-1d4682c684a5' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><table>
+</table></div></li><li class='xr-var-item'><div class='xr-var-name'><span>uy</span></div><div class='xr-var-dims'>(x, y, z, time)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>dask.array&lt;chunksize=(6, 6, 4, 1), meta=np.ndarray&gt;</div><input id='attrs-4d16a5e6-803f-44db-94ed-529b0734a022' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-4d16a5e6-803f-44db-94ed-529b0734a022' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-46390978-8255-4f6b-b1e4-796db25e91a0' class='xr-var-data-in' type='checkbox'><label for='data-46390978-8255-4f6b-b1e4-796db25e91a0' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><table>
     <tr>
         <td>
             <table style="border-collapse: collapse;">
@@ -1290,7 +1469,7 @@ Data variables:
 </svg>
         </td>
     </tr>
-</table></div></li><li class='xr-var-item'><div class='xr-var-name'><span>uz</span></div><div class='xr-var-dims'>(x, y, z, time)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>dask.array&lt;chunksize=(6, 6, 4, 1), meta=np.ndarray&gt;</div><input id='attrs-d3f8b635-c086-4bd2-add9-b45591c8f411' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-d3f8b635-c086-4bd2-add9-b45591c8f411' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-6f26a31e-e67f-4a33-8db6-41494c47984f' class='xr-var-data-in' type='checkbox'><label for='data-6f26a31e-e67f-4a33-8db6-41494c47984f' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><table>
+</table></div></li><li class='xr-var-item'><div class='xr-var-name'><span>uz</span></div><div class='xr-var-dims'>(x, y, z, time)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>dask.array&lt;chunksize=(6, 6, 4, 1), meta=np.ndarray&gt;</div><input id='attrs-1c1cc5a4-c435-46aa-a422-001e7b8887f5' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-1c1cc5a4-c435-46aa-a422-001e7b8887f5' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-913eceb6-9bee-48d0-8522-bd7544301c9d' class='xr-var-data-in' type='checkbox'><label for='data-913eceb6-9bee-48d0-8522-bd7544301c9d' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><table>
     <tr>
         <td>
             <table style="border-collapse: collapse;">
@@ -1439,37 +1618,67 @@ Data variables:
 <style>/* CSS stylesheet for displaying xarray objects in notebooks */
 
 :root {
+  /* VS Code: tint the rows with a bit of the text color, which works for light
+     and dark themes. Invalid, and so ignored below, outside of VS Code. */
+  --xr-vscode-row-even: color-mix(
+    in srgb,
+    var(--vscode-editor-foreground) 3%,
+    var(--vscode-editor-background)
+  );
+  --xr-vscode-row-odd: color-mix(
+    in srgb,
+    var(--vscode-editor-foreground) 7%,
+    var(--vscode-editor-background)
+  );
   --xr-font-color0: var(
-    --jp-content-font-color0,
-    var(--pst-color-text-base rgba(0, 0, 0, 1))
+    --vscode-editor-foreground,
+    var(--jp-content-font-color0, var(--pst-color-text-base, rgba(0, 0, 0, 1)))
   );
   --xr-font-color2: var(
-    --jp-content-font-color2,
-    var(--pst-color-text-base, rgba(0, 0, 0, 0.54))
+    --vscode-descriptionForeground,
+    var(
+      --jp-content-font-color2,
+      var(--pst-color-text-base, rgba(0, 0, 0, 0.54))
+    )
   );
   --xr-font-color3: var(
-    --jp-content-font-color3,
-    var(--pst-color-text-base, rgba(0, 0, 0, 0.38))
+    --vscode-disabledForeground,
+    var(
+      --jp-content-font-color3,
+      var(--pst-color-text-base, rgba(0, 0, 0, 0.38))
+    )
   );
   --xr-border-color: var(
-    --jp-border-color2,
-    hsl(from var(--pst-color-on-background, white) h s calc(l - 10))
+    --vscode-panel-border,
+    var(
+      --jp-border-color2,
+      hsl(from var(--pst-color-on-background, white) h s calc(l - 10))
+    )
   );
   --xr-disabled-color: var(
-    --jp-layout-color3,
-    hsl(from var(--pst-color-on-background, white) h s calc(l - 40))
+    --vscode-disabledForeground,
+    var(
+      --jp-layout-color3,
+      hsl(from var(--pst-color-on-background, white) h s calc(l - 40))
+    )
   );
   --xr-background-color: var(
-    --jp-layout-color0,
-    var(--pst-color-on-background, white)
+    --vscode-editor-background,
+    var(--jp-layout-color0, var(--pst-color-on-background, white))
   );
   --xr-background-color-row-even: var(
-    --jp-layout-color1,
-    hsl(from var(--pst-color-on-background, white) h s calc(l - 5))
+    --xr-vscode-row-even,
+    var(
+      --jp-layout-color1,
+      hsl(from var(--pst-color-on-background, white) h s calc(l - 5))
+    )
   );
   --xr-background-color-row-odd: var(
-    --jp-layout-color2,
-    hsl(from var(--pst-color-on-background, white) h s calc(l - 15))
+    --xr-vscode-row-odd,
+    var(
+      --jp-layout-color2,
+      hsl(from var(--pst-color-on-background, white) h s calc(l - 15))
+    )
   );
 }
 
@@ -1478,36 +1687,57 @@ html[data-theme="dark"],
 body[data-theme="dark"],
 body.vscode-dark {
   --xr-font-color0: var(
-    --jp-content-font-color0,
-    var(--pst-color-text-base, rgba(255, 255, 255, 1))
+    --vscode-editor-foreground,
+    var(
+      --jp-content-font-color0,
+      var(--pst-color-text-base, rgba(255, 255, 255, 1))
+    )
   );
   --xr-font-color2: var(
-    --jp-content-font-color2,
-    var(--pst-color-text-base, rgba(255, 255, 255, 0.54))
+    --vscode-descriptionForeground,
+    var(
+      --jp-content-font-color2,
+      var(--pst-color-text-base, rgba(255, 255, 255, 0.54))
+    )
   );
   --xr-font-color3: var(
-    --jp-content-font-color3,
-    var(--pst-color-text-base, rgba(255, 255, 255, 0.38))
+    --vscode-disabledForeground,
+    var(
+      --jp-content-font-color3,
+      var(--pst-color-text-base, rgba(255, 255, 255, 0.38))
+    )
   );
   --xr-border-color: var(
-    --jp-border-color2,
-    hsl(from var(--pst-color-on-background, #111111) h s calc(l + 10))
+    --vscode-panel-border,
+    var(
+      --jp-border-color2,
+      hsl(from var(--pst-color-on-background, #111111) h s calc(l + 10))
+    )
   );
   --xr-disabled-color: var(
-    --jp-layout-color3,
-    hsl(from var(--pst-color-on-background, #111111) h s calc(l + 40))
+    --vscode-disabledForeground,
+    var(
+      --jp-layout-color3,
+      hsl(from var(--pst-color-on-background, #111111) h s calc(l + 40))
+    )
   );
   --xr-background-color: var(
-    --jp-layout-color0,
-    var(--pst-color-on-background, #111111)
+    --vscode-editor-background,
+    var(--jp-layout-color0, var(--pst-color-on-background, #111111))
   );
   --xr-background-color-row-even: var(
-    --jp-layout-color1,
-    hsl(from var(--pst-color-on-background, #111111) h s calc(l + 5))
+    --xr-vscode-row-even,
+    var(
+      --jp-layout-color1,
+      hsl(from var(--pst-color-on-background, #111111) h s calc(l + 5))
+    )
   );
   --xr-background-color-row-odd: var(
-    --jp-layout-color2,
-    hsl(from var(--pst-color-on-background, #111111) h s calc(l + 15))
+    --xr-vscode-row-odd,
+    var(
+      --jp-layout-color2,
+      hsl(from var(--pst-color-on-background, #111111) h s calc(l + 15))
+    )
   );
 }
 
@@ -1660,6 +1890,20 @@ body.vscode-dark {
   grid-column: 2 / -1;
 }
 
+/* leave the icon columns for the toggles of all attributes and data */
+.xr-section-inline-details.xr-has-toggle-all {
+  grid-column: 2 / 5;
+}
+
+.xr-all-attrs-in + label,
+.xr-all-data-in + label {
+  padding: 4px 1px 0;
+}
+
+.xr-section-summary-in:not(:checked) ~ input + label {
+  visibility: hidden;
+}
+
 .xr-section-details {
   grid-column: 1 / -1;
   margin-top: 4px;
@@ -1802,6 +2046,15 @@ body.vscode-dark {
   display: contents;
 }
 
+/* row color, also used by hovered attribute names in the expanded attributes */
+.xr-var-item {
+  --xr-row-color: var(--xr-background-color-row-even);
+}
+
+.xr-var-list > li:nth-child(odd) {
+  --xr-row-color: var(--xr-background-color-row-odd);
+}
+
 .xr-var-item > div,
 .xr-var-item label,
 .xr-var-item > .xr-var-name span {
@@ -1870,8 +2123,8 @@ body.vscode-dark {
 .xr-index-data {
   display: none;
   border-top: 2px dotted var(--xr-background-color);
-  padding-bottom: 20px !important;
-  padding-top: 10px !important;
+  padding-bottom: 6px !important;
+  padding-top: 4px !important;
 }
 
 .xr-var-attrs-in + label,
@@ -1886,6 +2139,37 @@ body.vscode-dark {
   display: block;
 }
 
+/* the toggles of a section invert the shown attributes and data of all items */
+.xr-all-attrs-in:checked
+  ~ .xr-section-details
+  .xr-var-attrs-in:enabled:not(:checked)
+  ~ .xr-var-attrs,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-var-data-in:not(:checked)
+  ~ .xr-var-data,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-index-data-in:not(:checked)
+  ~ .xr-index-data {
+  display: block;
+}
+
+.xr-all-attrs-in:checked
+  ~ .xr-section-details
+  .xr-var-attrs-in:checked
+  ~ .xr-var-attrs,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-var-data-in:checked
+  ~ .xr-var-data,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-index-data-in:checked
+  ~ .xr-index-data {
+  display: none;
+}
+
 .xr-var-data > table {
   float: right;
 }
@@ -1894,6 +2178,11 @@ body.vscode-dark {
 .xr-index-data > pre,
 .xr-var-data > table > tbody > tr {
   background-color: transparent !important;
+}
+
+.xr-var-data > pre,
+.xr-index-data > pre {
+  margin: 0 !important;
 }
 
 .xr-var-name span,
@@ -1918,6 +2207,18 @@ dl.xr-attrs {
   grid-template-columns: 125px auto;
 }
 
+/* indent the attributes and data of a variable below its name, keeping the
+   attribute values aligned with the dimensions */
+.xr-var-attrs > dl.xr-attrs {
+  padding-left: 40px !important;
+  grid-template-columns: 110px auto;
+}
+
+.xr-var-data,
+.xr-index-data {
+  padding-left: 40px !important;
+}
+
 .xr-attrs dt,
 .xr-attrs dd {
   padding: 0;
@@ -1930,11 +2231,12 @@ dl.xr-attrs {
 .xr-attrs dt {
   font-weight: normal;
   grid-column: 1;
+  color: var(--xr-font-color2);
 }
 
 .xr-attrs dt:hover span {
   display: inline-block;
-  background: var(--xr-background-color);
+  background: var(--xr-row-color, var(--xr-background-color));
   padding-right: 10px;
 }
 
@@ -1958,10 +2260,64 @@ dl.xr-attrs {
 
 .xr-var-attrs-in:checked + label > .xr-icon-file-text2,
 .xr-var-data-in:checked + label > .xr-icon-database,
-.xr-index-data-in:checked + label > .xr-icon-database {
+.xr-index-data-in:checked + label > .xr-icon-database,
+.xr-all-attrs-in:checked + label > .xr-icon-file-text2,
+.xr-all-data-in:checked + label > .xr-icon-database,
+.xr-all-attrs-in:checked
+  ~ .xr-section-details
+  .xr-var-attrs-in:enabled:not(:checked)
+  + label
+  > .xr-icon-file-text2,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-var-data-in:not(:checked)
+  + label
+  > .xr-icon-database,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-index-data-in:not(:checked)
+  + label
+  > .xr-icon-database {
   color: var(--xr-font-color0);
   filter: drop-shadow(1px 1px 5px var(--xr-font-color2));
   stroke-width: 0.8px;
+}
+
+/* partial state of the toggles of a section, if single items are inverted */
+.xr-section-item:has(.xr-var-attrs-in:enabled:checked)
+  > .xr-all-attrs-in:checked
+  + label
+  > .xr-icon-file-text2,
+.xr-section-item:has(.xr-var-data-in:checked)
+  > .xr-all-data-in:checked
+  + label
+  > .xr-icon-database,
+.xr-section-item:has(.xr-index-data-in:checked)
+  > .xr-all-data-in:checked
+  + label
+  > .xr-icon-database {
+  filter: none;
+  stroke-width: 0;
+}
+
+.xr-all-attrs-in:checked
+  ~ .xr-section-details
+  .xr-var-attrs-in:checked
+  + label
+  > .xr-icon-file-text2,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-var-data-in:checked
+  + label
+  > .xr-icon-database,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-index-data-in:checked
+  + label
+  > .xr-icon-database {
+  color: inherit;
+  filter: none;
+  stroke-width: 0;
 }
 </style><pre class='xr-text-repr-fallback'>&lt;xarray.DataArray &#x27;speed&#x27; (x: 24, y: 18, z: 12, time: 8)&gt; Size: 166kB
 dask.array&lt;sqrt, shape=(24, 18, 12, 8), dtype=float32, chunksize=(6, 6, 4, 1), chunktype=numpy.ndarray&gt;
@@ -1969,7 +2325,7 @@ Coordinates:
   * x        (x) float32 96B 0.0 0.08696 0.1739 0.2609 ... 1.739 1.826 1.913 2.0
   * y        (y) float32 72B -1.0 -0.8824 -0.7647 -0.6471 ... 0.7647 0.8824 1.0
   * z        (z) float32 48B 0.0 0.1364 0.2727 0.4091 ... 1.091 1.227 1.364 1.5
-  * time     (time) int64 64B 0 1 2 3 4 5 6 7</pre><div class='xr-wrap' style='display:none'><div class='xr-header'><div class='xr-obj-type'>xarray.DataArray</div><div class='xr-obj-name'>&#x27;speed&#x27;</div><ul class='xr-dim-list'><li><span class='xr-has-index'>x</span>: 24</li><li><span class='xr-has-index'>y</span>: 18</li><li><span class='xr-has-index'>z</span>: 12</li><li><span class='xr-has-index'>time</span>: 8</li></ul></div><ul class='xr-sections'><li class='xr-section-item'><div class='xr-array-wrap'><input id='section-95d69e46-0f49-4545-aea1-3fc08acfe3d8' class='xr-array-in' type='checkbox' checked><label for='section-95d69e46-0f49-4545-aea1-3fc08acfe3d8' title='Show/hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-array-preview xr-preview'><span>dask.array&lt;chunksize=(6, 6, 4, 1), meta=np.ndarray&gt;</span></div><div class='xr-array-data'><table>
+  * time     (time) int64 64B 0 1 2 3 4 5 6 7</pre><div class='xr-wrap' style='display:none'><div class='xr-header'><div class='xr-obj-type'>xarray.DataArray</div><div class='xr-obj-name'>&#x27;speed&#x27;</div><ul class='xr-dim-list'><li><span class='xr-has-index'>x</span>: 24</li><li><span class='xr-has-index'>y</span>: 18</li><li><span class='xr-has-index'>z</span>: 12</li><li><span class='xr-has-index'>time</span>: 8</li></ul></div><ul class='xr-sections'><li class='xr-section-item'><div class='xr-array-wrap'><input id='section-fe8b5115-d017-4010-b6c6-8c9584818ae0' class='xr-array-in' type='checkbox' checked><label for='section-fe8b5115-d017-4010-b6c6-8c9584818ae0' title='Show/hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-array-preview xr-preview'><span>dask.array&lt;chunksize=(6, 6, 4, 1), meta=np.ndarray&gt;</span></div><div class='xr-array-data'><table>
     <tr>
         <td>
             <table style="border-collapse: collapse;">
@@ -2088,14 +2444,14 @@ Coordinates:
 </svg>
         </td>
     </tr>
-</table></div></div></li><li class='xr-section-item'><input id='section-d5a1dc06-9a1b-4a5d-9cb1-beb9abf9027c' class='xr-section-summary-in' type='checkbox' checked /><label for='section-d5a1dc06-9a1b-4a5d-9cb1-beb9abf9027c' class='xr-section-summary' title='Expand/collapse section'>Coordinates: <span>(4)</span></label><div class='xr-section-inline-details'></div><div class='xr-section-details'><ul class='xr-var-list'><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>x</span></div><div class='xr-var-dims'>(x)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>0.0 0.08696 0.1739 ... 1.913 2.0</div><input id='attrs-7c148567-c3f7-448e-8330-b58bdc323683' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-7c148567-c3f7-448e-8330-b58bdc323683' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-0b682d0e-758c-43ad-8129-f5fecb5befd3' class='xr-var-data-in' type='checkbox'><label for='data-0b682d0e-758c-43ad-8129-f5fecb5befd3' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0.      , 0.086957, 0.173913, 0.26087 , 0.347826, 0.434783, 0.521739,
+</table></div></div></li><li class='xr-section-item'><input id='section-f464696c-73f2-40e9-9765-1b3194ba1d3d' class='xr-section-summary-in' type='checkbox' checked /><label for='section-f464696c-73f2-40e9-9765-1b3194ba1d3d' class='xr-section-summary' title='Expand/collapse section'>Coordinates: <span>(4)</span></label><div class='xr-section-inline-details xr-has-toggle-all'></div><input id='attrs-all-e47ac05a-5692-4e1e-91a3-792484a8e06f' class='xr-all-attrs-in' type='checkbox' disabled><label for='attrs-all-e47ac05a-5692-4e1e-91a3-792484a8e06f' title='Show/Hide all attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-all-bc805b77-001a-416e-bd16-32973350585a' class='xr-all-data-in' type='checkbox'><label for='data-all-bc805b77-001a-416e-bd16-32973350585a' title='Show/Hide all data reprs'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-section-details'><ul class='xr-var-list'><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>x</span></div><div class='xr-var-dims'>(x)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>0.0 0.08696 0.1739 ... 1.913 2.0</div><input id='attrs-28e3905b-ca2a-48b8-b61f-66d9f4601f83' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-28e3905b-ca2a-48b8-b61f-66d9f4601f83' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-e7e4ff42-c296-4a8f-8238-1217f8168794' class='xr-var-data-in' type='checkbox'><label for='data-e7e4ff42-c296-4a8f-8238-1217f8168794' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0.      , 0.086957, 0.173913, 0.26087 , 0.347826, 0.434783, 0.521739,
        0.608696, 0.695652, 0.782609, 0.869565, 0.956522, 1.043478, 1.130435,
        1.217391, 1.304348, 1.391304, 1.478261, 1.565217, 1.652174, 1.73913 ,
-       1.826087, 1.913043, 2.      ], dtype=float32)</pre></div></li><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>y</span></div><div class='xr-var-dims'>(y)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>-1.0 -0.8824 -0.7647 ... 0.8824 1.0</div><input id='attrs-d6bb9dbb-19f5-4e36-84a4-e70ef3e939ee' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-d6bb9dbb-19f5-4e36-84a4-e70ef3e939ee' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-157cc268-80aa-4a58-b39d-cb47b2d0d54b' class='xr-var-data-in' type='checkbox'><label for='data-157cc268-80aa-4a58-b39d-cb47b2d0d54b' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([-1.      , -0.882353, -0.764706, -0.647059, -0.529412, -0.411765,
+       1.826087, 1.913043, 2.      ], dtype=float32)</pre></div></li><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>y</span></div><div class='xr-var-dims'>(y)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>-1.0 -0.8824 -0.7647 ... 0.8824 1.0</div><input id='attrs-a2a5ffeb-75cd-4538-bb2f-09387ed5dadf' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-a2a5ffeb-75cd-4538-bb2f-09387ed5dadf' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-690daf02-1a32-44a1-a321-cbcd683c6f65' class='xr-var-data-in' type='checkbox'><label for='data-690daf02-1a32-44a1-a321-cbcd683c6f65' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([-1.      , -0.882353, -0.764706, -0.647059, -0.529412, -0.411765,
        -0.294118, -0.176471, -0.058824,  0.058824,  0.176471,  0.294118,
         0.411765,  0.529412,  0.647059,  0.764706,  0.882353,  1.      ],
-      dtype=float32)</pre></div></li><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>z</span></div><div class='xr-var-dims'>(z)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>0.0 0.1364 0.2727 ... 1.364 1.5</div><input id='attrs-27ded7c8-b2be-488c-a48b-cc3b98f9d18a' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-27ded7c8-b2be-488c-a48b-cc3b98f9d18a' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-c7f2a06b-25a9-4d0d-b412-ff75d2f2bf4b' class='xr-var-data-in' type='checkbox'><label for='data-c7f2a06b-25a9-4d0d-b412-ff75d2f2bf4b' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0.      , 0.136364, 0.272727, 0.409091, 0.545455, 0.681818, 0.818182,
-       0.954545, 1.090909, 1.227273, 1.363636, 1.5     ], dtype=float32)</pre></div></li><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>time</span></div><div class='xr-var-dims'>(time)</div><div class='xr-var-dtype'>int64</div><div class='xr-var-preview xr-preview'>0 1 2 3 4 5 6 7</div><input id='attrs-d0412b2c-8133-4f2d-9411-8554e55fdb52' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-d0412b2c-8133-4f2d-9411-8554e55fdb52' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-6962ee8a-7193-421b-af92-6dcbcd7d8304' class='xr-var-data-in' type='checkbox'><label for='data-6962ee8a-7193-421b-af92-6dcbcd7d8304' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0, 1, 2, 3, 4, 5, 6, 7])</pre></div></li></ul></div></li></ul></div></div></div></div>
+      dtype=float32)</pre></div></li><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>z</span></div><div class='xr-var-dims'>(z)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>0.0 0.1364 0.2727 ... 1.364 1.5</div><input id='attrs-b5b13519-7d8e-4162-ad18-2547b67ea7ab' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-b5b13519-7d8e-4162-ad18-2547b67ea7ab' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-6a05910a-68ac-4038-99c2-7d10bd42d1ee' class='xr-var-data-in' type='checkbox'><label for='data-6a05910a-68ac-4038-99c2-7d10bd42d1ee' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0.      , 0.136364, 0.272727, 0.409091, 0.545455, 0.681818, 0.818182,
+       0.954545, 1.090909, 1.227273, 1.363636, 1.5     ], dtype=float32)</pre></div></li><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>time</span></div><div class='xr-var-dims'>(time)</div><div class='xr-var-dtype'>int64</div><div class='xr-var-preview xr-preview'>0 1 2 3 4 5 6 7</div><input id='attrs-72568004-a4ce-49f9-a004-c05cd0355259' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-72568004-a4ce-49f9-a004-c05cd0355259' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-7f7526a2-882d-4f58-9a71-5283908460f6' class='xr-var-data-in' type='checkbox'><label for='data-7f7526a2-882d-4f58-9a71-5283908460f6' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0, 1, 2, 3, 4, 5, 6, 7])</pre></div></li></ul></div></li></ul></div></div></div></div>
 </div>
 <p>The derived <code class="docutils literal notranslate"><span class="pre">speed</span></code> array is still lazy. You can compute a lightweight summary first, then decide whether to persist a full result.</p>
 <div class="cell docutils container">
@@ -2124,37 +2480,67 @@ Coordinates:
 <style>/* CSS stylesheet for displaying xarray objects in notebooks */
 
 :root {
+  /* VS Code: tint the rows with a bit of the text color, which works for light
+     and dark themes. Invalid, and so ignored below, outside of VS Code. */
+  --xr-vscode-row-even: color-mix(
+    in srgb,
+    var(--vscode-editor-foreground) 3%,
+    var(--vscode-editor-background)
+  );
+  --xr-vscode-row-odd: color-mix(
+    in srgb,
+    var(--vscode-editor-foreground) 7%,
+    var(--vscode-editor-background)
+  );
   --xr-font-color0: var(
-    --jp-content-font-color0,
-    var(--pst-color-text-base rgba(0, 0, 0, 1))
+    --vscode-editor-foreground,
+    var(--jp-content-font-color0, var(--pst-color-text-base, rgba(0, 0, 0, 1)))
   );
   --xr-font-color2: var(
-    --jp-content-font-color2,
-    var(--pst-color-text-base, rgba(0, 0, 0, 0.54))
+    --vscode-descriptionForeground,
+    var(
+      --jp-content-font-color2,
+      var(--pst-color-text-base, rgba(0, 0, 0, 0.54))
+    )
   );
   --xr-font-color3: var(
-    --jp-content-font-color3,
-    var(--pst-color-text-base, rgba(0, 0, 0, 0.38))
+    --vscode-disabledForeground,
+    var(
+      --jp-content-font-color3,
+      var(--pst-color-text-base, rgba(0, 0, 0, 0.38))
+    )
   );
   --xr-border-color: var(
-    --jp-border-color2,
-    hsl(from var(--pst-color-on-background, white) h s calc(l - 10))
+    --vscode-panel-border,
+    var(
+      --jp-border-color2,
+      hsl(from var(--pst-color-on-background, white) h s calc(l - 10))
+    )
   );
   --xr-disabled-color: var(
-    --jp-layout-color3,
-    hsl(from var(--pst-color-on-background, white) h s calc(l - 40))
+    --vscode-disabledForeground,
+    var(
+      --jp-layout-color3,
+      hsl(from var(--pst-color-on-background, white) h s calc(l - 40))
+    )
   );
   --xr-background-color: var(
-    --jp-layout-color0,
-    var(--pst-color-on-background, white)
+    --vscode-editor-background,
+    var(--jp-layout-color0, var(--pst-color-on-background, white))
   );
   --xr-background-color-row-even: var(
-    --jp-layout-color1,
-    hsl(from var(--pst-color-on-background, white) h s calc(l - 5))
+    --xr-vscode-row-even,
+    var(
+      --jp-layout-color1,
+      hsl(from var(--pst-color-on-background, white) h s calc(l - 5))
+    )
   );
   --xr-background-color-row-odd: var(
-    --jp-layout-color2,
-    hsl(from var(--pst-color-on-background, white) h s calc(l - 15))
+    --xr-vscode-row-odd,
+    var(
+      --jp-layout-color2,
+      hsl(from var(--pst-color-on-background, white) h s calc(l - 15))
+    )
   );
 }
 
@@ -2163,36 +2549,57 @@ html[data-theme="dark"],
 body[data-theme="dark"],
 body.vscode-dark {
   --xr-font-color0: var(
-    --jp-content-font-color0,
-    var(--pst-color-text-base, rgba(255, 255, 255, 1))
+    --vscode-editor-foreground,
+    var(
+      --jp-content-font-color0,
+      var(--pst-color-text-base, rgba(255, 255, 255, 1))
+    )
   );
   --xr-font-color2: var(
-    --jp-content-font-color2,
-    var(--pst-color-text-base, rgba(255, 255, 255, 0.54))
+    --vscode-descriptionForeground,
+    var(
+      --jp-content-font-color2,
+      var(--pst-color-text-base, rgba(255, 255, 255, 0.54))
+    )
   );
   --xr-font-color3: var(
-    --jp-content-font-color3,
-    var(--pst-color-text-base, rgba(255, 255, 255, 0.38))
+    --vscode-disabledForeground,
+    var(
+      --jp-content-font-color3,
+      var(--pst-color-text-base, rgba(255, 255, 255, 0.38))
+    )
   );
   --xr-border-color: var(
-    --jp-border-color2,
-    hsl(from var(--pst-color-on-background, #111111) h s calc(l + 10))
+    --vscode-panel-border,
+    var(
+      --jp-border-color2,
+      hsl(from var(--pst-color-on-background, #111111) h s calc(l + 10))
+    )
   );
   --xr-disabled-color: var(
-    --jp-layout-color3,
-    hsl(from var(--pst-color-on-background, #111111) h s calc(l + 40))
+    --vscode-disabledForeground,
+    var(
+      --jp-layout-color3,
+      hsl(from var(--pst-color-on-background, #111111) h s calc(l + 40))
+    )
   );
   --xr-background-color: var(
-    --jp-layout-color0,
-    var(--pst-color-on-background, #111111)
+    --vscode-editor-background,
+    var(--jp-layout-color0, var(--pst-color-on-background, #111111))
   );
   --xr-background-color-row-even: var(
-    --jp-layout-color1,
-    hsl(from var(--pst-color-on-background, #111111) h s calc(l + 5))
+    --xr-vscode-row-even,
+    var(
+      --jp-layout-color1,
+      hsl(from var(--pst-color-on-background, #111111) h s calc(l + 5))
+    )
   );
   --xr-background-color-row-odd: var(
-    --jp-layout-color2,
-    hsl(from var(--pst-color-on-background, #111111) h s calc(l + 15))
+    --xr-vscode-row-odd,
+    var(
+      --jp-layout-color2,
+      hsl(from var(--pst-color-on-background, #111111) h s calc(l + 15))
+    )
   );
 }
 
@@ -2345,6 +2752,20 @@ body.vscode-dark {
   grid-column: 2 / -1;
 }
 
+/* leave the icon columns for the toggles of all attributes and data */
+.xr-section-inline-details.xr-has-toggle-all {
+  grid-column: 2 / 5;
+}
+
+.xr-all-attrs-in + label,
+.xr-all-data-in + label {
+  padding: 4px 1px 0;
+}
+
+.xr-section-summary-in:not(:checked) ~ input + label {
+  visibility: hidden;
+}
+
 .xr-section-details {
   grid-column: 1 / -1;
   margin-top: 4px;
@@ -2487,6 +2908,15 @@ body.vscode-dark {
   display: contents;
 }
 
+/* row color, also used by hovered attribute names in the expanded attributes */
+.xr-var-item {
+  --xr-row-color: var(--xr-background-color-row-even);
+}
+
+.xr-var-list > li:nth-child(odd) {
+  --xr-row-color: var(--xr-background-color-row-odd);
+}
+
 .xr-var-item > div,
 .xr-var-item label,
 .xr-var-item > .xr-var-name span {
@@ -2555,8 +2985,8 @@ body.vscode-dark {
 .xr-index-data {
   display: none;
   border-top: 2px dotted var(--xr-background-color);
-  padding-bottom: 20px !important;
-  padding-top: 10px !important;
+  padding-bottom: 6px !important;
+  padding-top: 4px !important;
 }
 
 .xr-var-attrs-in + label,
@@ -2571,6 +3001,37 @@ body.vscode-dark {
   display: block;
 }
 
+/* the toggles of a section invert the shown attributes and data of all items */
+.xr-all-attrs-in:checked
+  ~ .xr-section-details
+  .xr-var-attrs-in:enabled:not(:checked)
+  ~ .xr-var-attrs,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-var-data-in:not(:checked)
+  ~ .xr-var-data,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-index-data-in:not(:checked)
+  ~ .xr-index-data {
+  display: block;
+}
+
+.xr-all-attrs-in:checked
+  ~ .xr-section-details
+  .xr-var-attrs-in:checked
+  ~ .xr-var-attrs,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-var-data-in:checked
+  ~ .xr-var-data,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-index-data-in:checked
+  ~ .xr-index-data {
+  display: none;
+}
+
 .xr-var-data > table {
   float: right;
 }
@@ -2579,6 +3040,11 @@ body.vscode-dark {
 .xr-index-data > pre,
 .xr-var-data > table > tbody > tr {
   background-color: transparent !important;
+}
+
+.xr-var-data > pre,
+.xr-index-data > pre {
+  margin: 0 !important;
 }
 
 .xr-var-name span,
@@ -2603,6 +3069,18 @@ dl.xr-attrs {
   grid-template-columns: 125px auto;
 }
 
+/* indent the attributes and data of a variable below its name, keeping the
+   attribute values aligned with the dimensions */
+.xr-var-attrs > dl.xr-attrs {
+  padding-left: 40px !important;
+  grid-template-columns: 110px auto;
+}
+
+.xr-var-data,
+.xr-index-data {
+  padding-left: 40px !important;
+}
+
 .xr-attrs dt,
 .xr-attrs dd {
   padding: 0;
@@ -2615,11 +3093,12 @@ dl.xr-attrs {
 .xr-attrs dt {
   font-weight: normal;
   grid-column: 1;
+  color: var(--xr-font-color2);
 }
 
 .xr-attrs dt:hover span {
   display: inline-block;
-  background: var(--xr-background-color);
+  background: var(--xr-row-color, var(--xr-background-color));
   padding-right: 10px;
 }
 
@@ -2643,17 +3122,71 @@ dl.xr-attrs {
 
 .xr-var-attrs-in:checked + label > .xr-icon-file-text2,
 .xr-var-data-in:checked + label > .xr-icon-database,
-.xr-index-data-in:checked + label > .xr-icon-database {
+.xr-index-data-in:checked + label > .xr-icon-database,
+.xr-all-attrs-in:checked + label > .xr-icon-file-text2,
+.xr-all-data-in:checked + label > .xr-icon-database,
+.xr-all-attrs-in:checked
+  ~ .xr-section-details
+  .xr-var-attrs-in:enabled:not(:checked)
+  + label
+  > .xr-icon-file-text2,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-var-data-in:not(:checked)
+  + label
+  > .xr-icon-database,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-index-data-in:not(:checked)
+  + label
+  > .xr-icon-database {
   color: var(--xr-font-color0);
   filter: drop-shadow(1px 1px 5px var(--xr-font-color2));
   stroke-width: 0.8px;
 }
+
+/* partial state of the toggles of a section, if single items are inverted */
+.xr-section-item:has(.xr-var-attrs-in:enabled:checked)
+  > .xr-all-attrs-in:checked
+  + label
+  > .xr-icon-file-text2,
+.xr-section-item:has(.xr-var-data-in:checked)
+  > .xr-all-data-in:checked
+  + label
+  > .xr-icon-database,
+.xr-section-item:has(.xr-index-data-in:checked)
+  > .xr-all-data-in:checked
+  + label
+  > .xr-icon-database {
+  filter: none;
+  stroke-width: 0;
+}
+
+.xr-all-attrs-in:checked
+  ~ .xr-section-details
+  .xr-var-attrs-in:checked
+  + label
+  > .xr-icon-file-text2,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-var-data-in:checked
+  + label
+  > .xr-icon-database,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-index-data-in:checked
+  + label
+  > .xr-icon-database {
+  color: inherit;
+  filter: none;
+  stroke-width: 0;
+}
 </style><pre class='xr-text-repr-fallback'>&lt;xarray.DataArray &#x27;speed&#x27; (time: 8)&gt; Size: 32B
-array([0.9637632 , 0.9667021 , 0.9645986 , 0.95585877, 0.9610805 ,
-       0.95524615, 0.9609951 , 0.95937735], dtype=float32)
+array([0.96579367, 0.96012014, 0.96555203, 0.9607141 , 0.9607011 ,
+       0.95838505, 0.9588363 , 0.956978  ], dtype=float32)
 Coordinates:
-  * time     (time) int64 64B 0 1 2 3 4 5 6 7</pre><div class='xr-wrap' style='display:none'><div class='xr-header'><div class='xr-obj-type'>xarray.DataArray</div><div class='xr-obj-name'>&#x27;speed&#x27;</div><ul class='xr-dim-list'><li><span class='xr-has-index'>time</span>: 8</li></ul></div><ul class='xr-sections'><li class='xr-section-item'><div class='xr-array-wrap'><input id='section-7bcf2e7f-8a6d-4836-8bbb-fe0e4823342a' class='xr-array-in' type='checkbox' checked><label for='section-7bcf2e7f-8a6d-4836-8bbb-fe0e4823342a' title='Show/hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-array-preview xr-preview'><span>0.9638 0.9667 0.9646 0.9559 0.9611 0.9552 0.961 0.9594</span></div><div class='xr-array-data'><pre>array([0.9637632 , 0.9667021 , 0.9645986 , 0.95585877, 0.9610805 ,
-       0.95524615, 0.9609951 , 0.95937735], dtype=float32)</pre></div></div></li><li class='xr-section-item'><input id='section-1b46be67-3986-41db-ae7d-4fc35826ac52' class='xr-section-summary-in' type='checkbox' checked /><label for='section-1b46be67-3986-41db-ae7d-4fc35826ac52' class='xr-section-summary' title='Expand/collapse section'>Coordinates: <span>(1)</span></label><div class='xr-section-inline-details'></div><div class='xr-section-details'><ul class='xr-var-list'><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>time</span></div><div class='xr-var-dims'>(time)</div><div class='xr-var-dtype'>int64</div><div class='xr-var-preview xr-preview'>0 1 2 3 4 5 6 7</div><input id='attrs-ae0c0d8d-407e-4589-bd98-e4dceb45a1c5' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-ae0c0d8d-407e-4589-bd98-e4dceb45a1c5' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-cd21605a-b811-4bbf-914b-e53f36a6c22e' class='xr-var-data-in' type='checkbox'><label for='data-cd21605a-b811-4bbf-914b-e53f36a6c22e' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0, 1, 2, 3, 4, 5, 6, 7])</pre></div></li></ul></div></li></ul></div></div></div></div>
+  * time     (time) int64 64B 0 1 2 3 4 5 6 7</pre><div class='xr-wrap' style='display:none'><div class='xr-header'><div class='xr-obj-type'>xarray.DataArray</div><div class='xr-obj-name'>&#x27;speed&#x27;</div><ul class='xr-dim-list'><li><span class='xr-has-index'>time</span>: 8</li></ul></div><ul class='xr-sections'><li class='xr-section-item'><div class='xr-array-wrap'><input id='section-709f2e66-92e4-4d47-a15d-72b8e5138bcd' class='xr-array-in' type='checkbox' checked><label for='section-709f2e66-92e4-4d47-a15d-72b8e5138bcd' title='Show/hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-array-preview xr-preview'><span>0.9658 0.9601 0.9656 0.9607 0.9607 0.9584 0.9588 0.957</span></div><div class='xr-array-data'><pre>array([0.96579367, 0.96012014, 0.96555203, 0.9607141 , 0.9607011 ,
+       0.95838505, 0.9588363 , 0.956978  ], dtype=float32)</pre></div></div></li><li class='xr-section-item'><input id='section-a76c9e7e-a5af-4b5c-bc47-5bb2111194c3' class='xr-section-summary-in' type='checkbox' checked /><label for='section-a76c9e7e-a5af-4b5c-bc47-5bb2111194c3' class='xr-section-summary' title='Expand/collapse section'>Coordinates: <span>(1)</span></label><div class='xr-section-inline-details xr-has-toggle-all'></div><input id='attrs-all-63bf4cb9-86db-424c-b1e6-2e0d502659fd' class='xr-all-attrs-in' type='checkbox' disabled><label for='attrs-all-63bf4cb9-86db-424c-b1e6-2e0d502659fd' title='Show/Hide all attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-all-1754c6c3-98b7-44c8-84bf-77582adf7eeb' class='xr-all-data-in' type='checkbox'><label for='data-all-1754c6c3-98b7-44c8-84bf-77582adf7eeb' title='Show/Hide all data reprs'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-section-details'><ul class='xr-var-list'><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>time</span></div><div class='xr-var-dims'>(time)</div><div class='xr-var-dtype'>int64</div><div class='xr-var-preview xr-preview'>0 1 2 3 4 5 6 7</div><input id='attrs-e3b30be2-e093-46ab-87f6-b76a14d18fed' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-e3b30be2-e093-46ab-87f6-b76a14d18fed' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-1a82d1c5-2cf5-4871-bf3d-72776984d2a5' class='xr-var-data-in' type='checkbox'><label for='data-1a82d1c5-2cf5-4871-bf3d-72776984d2a5' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0, 1, 2, 3, 4, 5, 6, 7])</pre></div></li></ul></div></li></ul></div></div></div></div>
 </div>
 <section id="custom-write-specifications">
 <h2>Custom write specifications<a class="headerlink" href="#custom-write-specifications" title="Link to this heading">#</a></h2>
@@ -2739,37 +3272,67 @@ Coordinates:
 <style>/* CSS stylesheet for displaying xarray objects in notebooks */
 
 :root {
+  /* VS Code: tint the rows with a bit of the text color, which works for light
+     and dark themes. Invalid, and so ignored below, outside of VS Code. */
+  --xr-vscode-row-even: color-mix(
+    in srgb,
+    var(--vscode-editor-foreground) 3%,
+    var(--vscode-editor-background)
+  );
+  --xr-vscode-row-odd: color-mix(
+    in srgb,
+    var(--vscode-editor-foreground) 7%,
+    var(--vscode-editor-background)
+  );
   --xr-font-color0: var(
-    --jp-content-font-color0,
-    var(--pst-color-text-base rgba(0, 0, 0, 1))
+    --vscode-editor-foreground,
+    var(--jp-content-font-color0, var(--pst-color-text-base, rgba(0, 0, 0, 1)))
   );
   --xr-font-color2: var(
-    --jp-content-font-color2,
-    var(--pst-color-text-base, rgba(0, 0, 0, 0.54))
+    --vscode-descriptionForeground,
+    var(
+      --jp-content-font-color2,
+      var(--pst-color-text-base, rgba(0, 0, 0, 0.54))
+    )
   );
   --xr-font-color3: var(
-    --jp-content-font-color3,
-    var(--pst-color-text-base, rgba(0, 0, 0, 0.38))
+    --vscode-disabledForeground,
+    var(
+      --jp-content-font-color3,
+      var(--pst-color-text-base, rgba(0, 0, 0, 0.38))
+    )
   );
   --xr-border-color: var(
-    --jp-border-color2,
-    hsl(from var(--pst-color-on-background, white) h s calc(l - 10))
+    --vscode-panel-border,
+    var(
+      --jp-border-color2,
+      hsl(from var(--pst-color-on-background, white) h s calc(l - 10))
+    )
   );
   --xr-disabled-color: var(
-    --jp-layout-color3,
-    hsl(from var(--pst-color-on-background, white) h s calc(l - 40))
+    --vscode-disabledForeground,
+    var(
+      --jp-layout-color3,
+      hsl(from var(--pst-color-on-background, white) h s calc(l - 40))
+    )
   );
   --xr-background-color: var(
-    --jp-layout-color0,
-    var(--pst-color-on-background, white)
+    --vscode-editor-background,
+    var(--jp-layout-color0, var(--pst-color-on-background, white))
   );
   --xr-background-color-row-even: var(
-    --jp-layout-color1,
-    hsl(from var(--pst-color-on-background, white) h s calc(l - 5))
+    --xr-vscode-row-even,
+    var(
+      --jp-layout-color1,
+      hsl(from var(--pst-color-on-background, white) h s calc(l - 5))
+    )
   );
   --xr-background-color-row-odd: var(
-    --jp-layout-color2,
-    hsl(from var(--pst-color-on-background, white) h s calc(l - 15))
+    --xr-vscode-row-odd,
+    var(
+      --jp-layout-color2,
+      hsl(from var(--pst-color-on-background, white) h s calc(l - 15))
+    )
   );
 }
 
@@ -2778,36 +3341,57 @@ html[data-theme="dark"],
 body[data-theme="dark"],
 body.vscode-dark {
   --xr-font-color0: var(
-    --jp-content-font-color0,
-    var(--pst-color-text-base, rgba(255, 255, 255, 1))
+    --vscode-editor-foreground,
+    var(
+      --jp-content-font-color0,
+      var(--pst-color-text-base, rgba(255, 255, 255, 1))
+    )
   );
   --xr-font-color2: var(
-    --jp-content-font-color2,
-    var(--pst-color-text-base, rgba(255, 255, 255, 0.54))
+    --vscode-descriptionForeground,
+    var(
+      --jp-content-font-color2,
+      var(--pst-color-text-base, rgba(255, 255, 255, 0.54))
+    )
   );
   --xr-font-color3: var(
-    --jp-content-font-color3,
-    var(--pst-color-text-base, rgba(255, 255, 255, 0.38))
+    --vscode-disabledForeground,
+    var(
+      --jp-content-font-color3,
+      var(--pst-color-text-base, rgba(255, 255, 255, 0.38))
+    )
   );
   --xr-border-color: var(
-    --jp-border-color2,
-    hsl(from var(--pst-color-on-background, #111111) h s calc(l + 10))
+    --vscode-panel-border,
+    var(
+      --jp-border-color2,
+      hsl(from var(--pst-color-on-background, #111111) h s calc(l + 10))
+    )
   );
   --xr-disabled-color: var(
-    --jp-layout-color3,
-    hsl(from var(--pst-color-on-background, #111111) h s calc(l + 40))
+    --vscode-disabledForeground,
+    var(
+      --jp-layout-color3,
+      hsl(from var(--pst-color-on-background, #111111) h s calc(l + 40))
+    )
   );
   --xr-background-color: var(
-    --jp-layout-color0,
-    var(--pst-color-on-background, #111111)
+    --vscode-editor-background,
+    var(--jp-layout-color0, var(--pst-color-on-background, #111111))
   );
   --xr-background-color-row-even: var(
-    --jp-layout-color1,
-    hsl(from var(--pst-color-on-background, #111111) h s calc(l + 5))
+    --xr-vscode-row-even,
+    var(
+      --jp-layout-color1,
+      hsl(from var(--pst-color-on-background, #111111) h s calc(l + 5))
+    )
   );
   --xr-background-color-row-odd: var(
-    --jp-layout-color2,
-    hsl(from var(--pst-color-on-background, #111111) h s calc(l + 15))
+    --xr-vscode-row-odd,
+    var(
+      --jp-layout-color2,
+      hsl(from var(--pst-color-on-background, #111111) h s calc(l + 15))
+    )
   );
 }
 
@@ -2960,6 +3544,20 @@ body.vscode-dark {
   grid-column: 2 / -1;
 }
 
+/* leave the icon columns for the toggles of all attributes and data */
+.xr-section-inline-details.xr-has-toggle-all {
+  grid-column: 2 / 5;
+}
+
+.xr-all-attrs-in + label,
+.xr-all-data-in + label {
+  padding: 4px 1px 0;
+}
+
+.xr-section-summary-in:not(:checked) ~ input + label {
+  visibility: hidden;
+}
+
 .xr-section-details {
   grid-column: 1 / -1;
   margin-top: 4px;
@@ -3102,6 +3700,15 @@ body.vscode-dark {
   display: contents;
 }
 
+/* row color, also used by hovered attribute names in the expanded attributes */
+.xr-var-item {
+  --xr-row-color: var(--xr-background-color-row-even);
+}
+
+.xr-var-list > li:nth-child(odd) {
+  --xr-row-color: var(--xr-background-color-row-odd);
+}
+
 .xr-var-item > div,
 .xr-var-item label,
 .xr-var-item > .xr-var-name span {
@@ -3170,8 +3777,8 @@ body.vscode-dark {
 .xr-index-data {
   display: none;
   border-top: 2px dotted var(--xr-background-color);
-  padding-bottom: 20px !important;
-  padding-top: 10px !important;
+  padding-bottom: 6px !important;
+  padding-top: 4px !important;
 }
 
 .xr-var-attrs-in + label,
@@ -3186,6 +3793,37 @@ body.vscode-dark {
   display: block;
 }
 
+/* the toggles of a section invert the shown attributes and data of all items */
+.xr-all-attrs-in:checked
+  ~ .xr-section-details
+  .xr-var-attrs-in:enabled:not(:checked)
+  ~ .xr-var-attrs,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-var-data-in:not(:checked)
+  ~ .xr-var-data,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-index-data-in:not(:checked)
+  ~ .xr-index-data {
+  display: block;
+}
+
+.xr-all-attrs-in:checked
+  ~ .xr-section-details
+  .xr-var-attrs-in:checked
+  ~ .xr-var-attrs,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-var-data-in:checked
+  ~ .xr-var-data,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-index-data-in:checked
+  ~ .xr-index-data {
+  display: none;
+}
+
 .xr-var-data > table {
   float: right;
 }
@@ -3194,6 +3832,11 @@ body.vscode-dark {
 .xr-index-data > pre,
 .xr-var-data > table > tbody > tr {
   background-color: transparent !important;
+}
+
+.xr-var-data > pre,
+.xr-index-data > pre {
+  margin: 0 !important;
 }
 
 .xr-var-name span,
@@ -3218,6 +3861,18 @@ dl.xr-attrs {
   grid-template-columns: 125px auto;
 }
 
+/* indent the attributes and data of a variable below its name, keeping the
+   attribute values aligned with the dimensions */
+.xr-var-attrs > dl.xr-attrs {
+  padding-left: 40px !important;
+  grid-template-columns: 110px auto;
+}
+
+.xr-var-data,
+.xr-index-data {
+  padding-left: 40px !important;
+}
+
 .xr-attrs dt,
 .xr-attrs dd {
   padding: 0;
@@ -3230,11 +3885,12 @@ dl.xr-attrs {
 .xr-attrs dt {
   font-weight: normal;
   grid-column: 1;
+  color: var(--xr-font-color2);
 }
 
 .xr-attrs dt:hover span {
   display: inline-block;
-  background: var(--xr-background-color);
+  background: var(--xr-row-color, var(--xr-background-color));
   padding-right: 10px;
 }
 
@@ -3258,10 +3914,64 @@ dl.xr-attrs {
 
 .xr-var-attrs-in:checked + label > .xr-icon-file-text2,
 .xr-var-data-in:checked + label > .xr-icon-database,
-.xr-index-data-in:checked + label > .xr-icon-database {
+.xr-index-data-in:checked + label > .xr-icon-database,
+.xr-all-attrs-in:checked + label > .xr-icon-file-text2,
+.xr-all-data-in:checked + label > .xr-icon-database,
+.xr-all-attrs-in:checked
+  ~ .xr-section-details
+  .xr-var-attrs-in:enabled:not(:checked)
+  + label
+  > .xr-icon-file-text2,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-var-data-in:not(:checked)
+  + label
+  > .xr-icon-database,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-index-data-in:not(:checked)
+  + label
+  > .xr-icon-database {
   color: var(--xr-font-color0);
   filter: drop-shadow(1px 1px 5px var(--xr-font-color2));
   stroke-width: 0.8px;
+}
+
+/* partial state of the toggles of a section, if single items are inverted */
+.xr-section-item:has(.xr-var-attrs-in:enabled:checked)
+  > .xr-all-attrs-in:checked
+  + label
+  > .xr-icon-file-text2,
+.xr-section-item:has(.xr-var-data-in:checked)
+  > .xr-all-data-in:checked
+  + label
+  > .xr-icon-database,
+.xr-section-item:has(.xr-index-data-in:checked)
+  > .xr-all-data-in:checked
+  + label
+  > .xr-icon-database {
+  filter: none;
+  stroke-width: 0;
+}
+
+.xr-all-attrs-in:checked
+  ~ .xr-section-details
+  .xr-var-attrs-in:checked
+  + label
+  > .xr-icon-file-text2,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-var-data-in:checked
+  + label
+  > .xr-icon-database,
+.xr-all-data-in:checked
+  ~ .xr-section-details
+  .xr-index-data-in:checked
+  + label
+  > .xr-icon-database {
+  color: inherit;
+  filter: none;
+  stroke-width: 0;
 }
 </style><pre class='xr-text-repr-fallback'>&lt;xarray.Dataset&gt; Size: 166kB
 Dimensions:  (x: 24, y: 18, z: 12, time: 8)
@@ -3271,14 +3981,14 @@ Coordinates:
   * z        (z) float32 48B 0.0 0.1364 0.2727 0.4091 ... 1.091 1.227 1.364 1.5
   * time     (time) int64 64B 0 1 2 3 4 5 6 7
 Data variables:
-    speed    (x, y, z, time) float32 166kB dask.array&lt;chunksize=(24, 18, 12, 1), meta=np.ndarray&gt;</pre><div class='xr-wrap' style='display:none'><div class='xr-header'><div class='xr-obj-type'>xarray.Dataset</div></div><ul class='xr-sections'><li class='xr-section-item'><input id='section-0443bd79-b48f-49fb-8963-8902d5579b8a' class='xr-section-summary-in' type='checkbox' disabled /><label for='section-0443bd79-b48f-49fb-8963-8902d5579b8a' class='xr-section-summary'>Dimensions:</label><div class='xr-section-inline-details'><ul class='xr-dim-list'><li><span class='xr-has-index'>x</span>: 24</li><li><span class='xr-has-index'>y</span>: 18</li><li><span class='xr-has-index'>z</span>: 12</li><li><span class='xr-has-index'>time</span>: 8</li></ul></div></li><li class='xr-section-item'><input id='section-5d0f9fd6-1663-44c2-b0c3-dc9b5489fd69' class='xr-section-summary-in' type='checkbox' checked /><label for='section-5d0f9fd6-1663-44c2-b0c3-dc9b5489fd69' class='xr-section-summary' title='Expand/collapse section'>Coordinates: <span>(4)</span></label><div class='xr-section-inline-details'></div><div class='xr-section-details'><ul class='xr-var-list'><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>x</span></div><div class='xr-var-dims'>(x)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>0.0 0.08696 0.1739 ... 1.913 2.0</div><input id='attrs-5ec81952-c1a1-4e81-9309-3f78a3e46ee7' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-5ec81952-c1a1-4e81-9309-3f78a3e46ee7' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-2f979364-bb13-4b22-b88e-a0f9b8f8b8d2' class='xr-var-data-in' type='checkbox'><label for='data-2f979364-bb13-4b22-b88e-a0f9b8f8b8d2' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0.      , 0.086957, 0.173913, 0.26087 , 0.347826, 0.434783, 0.521739,
+    speed    (x, y, z, time) float32 166kB dask.array&lt;chunksize=(24, 18, 12, 1), meta=np.ndarray&gt;</pre><div class='xr-wrap' style='display:none'><div class='xr-header'><div class='xr-obj-type'>xarray.Dataset</div></div><ul class='xr-sections'><li class='xr-section-item'><input id='section-9819229a-a169-4073-a98f-60295a45d932' class='xr-section-summary-in' type='checkbox' disabled /><label for='section-9819229a-a169-4073-a98f-60295a45d932' class='xr-section-summary'>Dimensions:</label><div class='xr-section-inline-details'><ul class='xr-dim-list'><li><span class='xr-has-index'>x</span>: 24</li><li><span class='xr-has-index'>y</span>: 18</li><li><span class='xr-has-index'>z</span>: 12</li><li><span class='xr-has-index'>time</span>: 8</li></ul></div></li><li class='xr-section-item'><input id='section-ea6d6768-9ef4-40be-90fd-39ac18e32008' class='xr-section-summary-in' type='checkbox' checked /><label for='section-ea6d6768-9ef4-40be-90fd-39ac18e32008' class='xr-section-summary' title='Expand/collapse section'>Coordinates: <span>(4)</span></label><div class='xr-section-inline-details xr-has-toggle-all'></div><input id='attrs-all-d300f69c-1e6b-4e55-a0d2-48c70b329d21' class='xr-all-attrs-in' type='checkbox' disabled><label for='attrs-all-d300f69c-1e6b-4e55-a0d2-48c70b329d21' title='Show/Hide all attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-all-0bb44e2e-e9d8-4ebc-84b5-f6f33465f1a0' class='xr-all-data-in' type='checkbox'><label for='data-all-0bb44e2e-e9d8-4ebc-84b5-f6f33465f1a0' title='Show/Hide all data reprs'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-section-details'><ul class='xr-var-list'><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>x</span></div><div class='xr-var-dims'>(x)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>0.0 0.08696 0.1739 ... 1.913 2.0</div><input id='attrs-5d7a403a-5fab-402f-a1d7-aac1c96fbbfa' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-5d7a403a-5fab-402f-a1d7-aac1c96fbbfa' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-4c6bbb1a-32c0-4540-bd5d-8816fbe81b2e' class='xr-var-data-in' type='checkbox'><label for='data-4c6bbb1a-32c0-4540-bd5d-8816fbe81b2e' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0.      , 0.086957, 0.173913, 0.26087 , 0.347826, 0.434783, 0.521739,
        0.608696, 0.695652, 0.782609, 0.869565, 0.956522, 1.043478, 1.130435,
        1.217391, 1.304348, 1.391304, 1.478261, 1.565217, 1.652174, 1.73913 ,
-       1.826087, 1.913043, 2.      ], dtype=float32)</pre></div></li><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>y</span></div><div class='xr-var-dims'>(y)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>-1.0 -0.8824 -0.7647 ... 0.8824 1.0</div><input id='attrs-13804742-ecad-47f3-8fa0-1db0bfea40ae' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-13804742-ecad-47f3-8fa0-1db0bfea40ae' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-8bc3a021-d2d9-4431-a11d-8d8479f3f069' class='xr-var-data-in' type='checkbox'><label for='data-8bc3a021-d2d9-4431-a11d-8d8479f3f069' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([-1.      , -0.882353, -0.764706, -0.647059, -0.529412, -0.411765,
+       1.826087, 1.913043, 2.      ], dtype=float32)</pre></div></li><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>y</span></div><div class='xr-var-dims'>(y)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>-1.0 -0.8824 -0.7647 ... 0.8824 1.0</div><input id='attrs-b48f361c-d15b-4551-8f57-eaa5baa7ea83' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-b48f361c-d15b-4551-8f57-eaa5baa7ea83' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-42ee7a6a-3fdb-4c5d-8895-20ab25326da5' class='xr-var-data-in' type='checkbox'><label for='data-42ee7a6a-3fdb-4c5d-8895-20ab25326da5' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([-1.      , -0.882353, -0.764706, -0.647059, -0.529412, -0.411765,
        -0.294118, -0.176471, -0.058824,  0.058824,  0.176471,  0.294118,
         0.411765,  0.529412,  0.647059,  0.764706,  0.882353,  1.      ],
-      dtype=float32)</pre></div></li><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>z</span></div><div class='xr-var-dims'>(z)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>0.0 0.1364 0.2727 ... 1.364 1.5</div><input id='attrs-116392ca-ed95-4076-a366-e0c7d99d710a' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-116392ca-ed95-4076-a366-e0c7d99d710a' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-bd12bf3d-4479-41a4-9f67-3292952f624d' class='xr-var-data-in' type='checkbox'><label for='data-bd12bf3d-4479-41a4-9f67-3292952f624d' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0.      , 0.136364, 0.272727, 0.409091, 0.545455, 0.681818, 0.818182,
-       0.954545, 1.090909, 1.227273, 1.363636, 1.5     ], dtype=float32)</pre></div></li><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>time</span></div><div class='xr-var-dims'>(time)</div><div class='xr-var-dtype'>int64</div><div class='xr-var-preview xr-preview'>0 1 2 3 4 5 6 7</div><input id='attrs-28640a3e-ea65-46c2-b529-a3c92240eca3' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-28640a3e-ea65-46c2-b529-a3c92240eca3' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-952d6514-672b-4561-b585-ae3b20647896' class='xr-var-data-in' type='checkbox'><label for='data-952d6514-672b-4561-b585-ae3b20647896' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0, 1, 2, 3, 4, 5, 6, 7])</pre></div></li></ul></div></li><li class='xr-section-item'><input id='section-677d8e99-714c-4a16-b989-80ae8a97543a' class='xr-section-summary-in' type='checkbox' checked /><label for='section-677d8e99-714c-4a16-b989-80ae8a97543a' class='xr-section-summary' title='Expand/collapse section'>Data variables: <span>(1)</span></label><div class='xr-section-inline-details'></div><div class='xr-section-details'><ul class='xr-var-list'><li class='xr-var-item'><div class='xr-var-name'><span>speed</span></div><div class='xr-var-dims'>(x, y, z, time)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>dask.array&lt;chunksize=(24, 18, 12, 1), meta=np.ndarray&gt;</div><input id='attrs-1d9f49eb-886f-4a9c-9a61-4fb24d5700b2' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-1d9f49eb-886f-4a9c-9a61-4fb24d5700b2' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-2c3cae19-576f-4545-87d5-ea07bd469722' class='xr-var-data-in' type='checkbox'><label for='data-2c3cae19-576f-4545-87d5-ea07bd469722' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><table>
+      dtype=float32)</pre></div></li><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>z</span></div><div class='xr-var-dims'>(z)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>0.0 0.1364 0.2727 ... 1.364 1.5</div><input id='attrs-a5d81028-9db0-42ff-a32a-02988ac9d0e6' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-a5d81028-9db0-42ff-a32a-02988ac9d0e6' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-30f690f6-37c4-4f0b-8103-682fdcd3c9f8' class='xr-var-data-in' type='checkbox'><label for='data-30f690f6-37c4-4f0b-8103-682fdcd3c9f8' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0.      , 0.136364, 0.272727, 0.409091, 0.545455, 0.681818, 0.818182,
+       0.954545, 1.090909, 1.227273, 1.363636, 1.5     ], dtype=float32)</pre></div></li><li class='xr-var-item'><div class='xr-var-name'><span class='xr-has-index'>time</span></div><div class='xr-var-dims'>(time)</div><div class='xr-var-dtype'>int64</div><div class='xr-var-preview xr-preview'>0 1 2 3 4 5 6 7</div><input id='attrs-94183a1e-3624-42eb-bb22-cc2108002b3f' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-94183a1e-3624-42eb-bb22-cc2108002b3f' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-acf5c734-be21-4a74-b761-4f01e2625c5e' class='xr-var-data-in' type='checkbox'><label for='data-acf5c734-be21-4a74-b761-4f01e2625c5e' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><pre>array([0, 1, 2, 3, 4, 5, 6, 7])</pre></div></li></ul></div></li><li class='xr-section-item'><input id='section-70a6e601-8d3b-48d2-a967-c0b5b9fc03e5' class='xr-section-summary-in' type='checkbox' checked /><label for='section-70a6e601-8d3b-48d2-a967-c0b5b9fc03e5' class='xr-section-summary' title='Expand/collapse section'>Data variables: <span>(1)</span></label><div class='xr-section-inline-details xr-has-toggle-all'></div><input id='attrs-all-bf927c8d-533a-436b-8518-981e2d110c04' class='xr-all-attrs-in' type='checkbox' disabled><label for='attrs-all-bf927c8d-533a-436b-8518-981e2d110c04' title='Show/Hide all attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-all-c8d476f2-de8a-40ec-801e-1037dd4b7534' class='xr-all-data-in' type='checkbox'><label for='data-all-c8d476f2-de8a-40ec-801e-1037dd4b7534' title='Show/Hide all data reprs'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-section-details'><ul class='xr-var-list'><li class='xr-var-item'><div class='xr-var-name'><span>speed</span></div><div class='xr-var-dims'>(x, y, z, time)</div><div class='xr-var-dtype'>float32</div><div class='xr-var-preview xr-preview'>dask.array&lt;chunksize=(24, 18, 12, 1), meta=np.ndarray&gt;</div><input id='attrs-7670cbc0-5d0c-4db2-a984-c119d05680db' class='xr-var-attrs-in' type='checkbox' disabled><label for='attrs-7670cbc0-5d0c-4db2-a984-c119d05680db' title='Show/Hide attributes'><svg class='icon xr-icon-file-text2'><use xlink:href='#icon-file-text2'></use></svg></label><input id='data-f6cf1804-930f-4980-820f-a34d7590b5f7' class='xr-var-data-in' type='checkbox'><label for='data-f6cf1804-930f-4980-820f-a34d7590b5f7' title='Show/Hide data repr'><svg class='icon xr-icon-database'><use xlink:href='#icon-database'></use></svg></label><div class='xr-var-attrs'><dl class='xr-attrs'></dl></div><div class='xr-var-data'><table>
     <tr>
         <td>
             <table style="border-collapse: collapse;">
@@ -3397,13 +4107,54 @@ Data variables:
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>&lt;matplotlib.collections.QuadMesh at 0x79fd8fe0b770&gt;
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>&lt;matplotlib.collections.QuadMesh at 0x723071650050&gt;
 </pre></div>
 </div>
-<img alt="../_images/05c84a3de54121b2dc02d5dfbb92ce0dbb50f180d02ba61fee25d90ec8c0309b.png" src="../_images/05c84a3de54121b2dc02d5dfbb92ce0dbb50f180d02ba61fee25d90ec8c0309b.png" />
+<img alt="../_images/36cf190fe9dbec071dfd3a7c7a74163c74642ba2a579e227dc430e1dd9fa4763.png" src="../_images/36cf190fe9dbec071dfd3a7c7a74163c74642ba2a579e227dc430e1dd9fa4763.png" />
 </div>
 </div>
-<p>For general exchange and long-term storage, use xarray’s standard formats when possible: <code class="docutils literal notranslate"><span class="pre">Dataset.to_netcdf(...)</span></code> and <code class="docutils literal notranslate"><span class="pre">Dataset.to_zarr(...)</span></code> preserve metadata and make collaboration easier. Use raw binary output when you need strict compatibility with an external file convention.</p>
+</section>
+<section id="writing-over-the-inputs">
+<h2>Writing over the inputs<a class="headerlink" href="#writing-over-the-inputs" title="Link to this heading">#</a></h2>
+<p>This notebook writes to another folder, which is always safe. Writing a result back into the folder it was read from needs care: <code class="docutils literal notranslate"><span class="pre">to_file</span></code> computes one file at a time, and each compute reads the lazy inputs again. If a file depends on more than its own input, later files are computed from inputs that were already replaced, and the numbers come out wrong without an error (<a class="reference external" href="https://github.com/fschuch/xarray-binfile/issues/64">#64</a>). For example, an anomaly needs every time step for its mean:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">anomaly</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">ux</span> <span class="o">-</span> <span class="n">dataset</span><span class="o">.</span><span class="n">ux</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="s2">"time"</span><span class="p">)</span>
+<span class="n">anomaly</span><span class="o">.</span><span class="n">binary_engine</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="n">convention</span><span class="o">.</span><span class="n">writer</span><span class="p">,</span> <span class="n">input_directory</span><span class="p">)</span>  <span class="c1"># wrong numbers</span>
+</pre></div>
+</div>
+<p>A result that only needs its own file, such as <code class="docutils literal notranslate"><span class="pre">dataset.ux</span> <span class="pre">*</span> <span class="pre">2</span></code>, is safe. Otherwise, pick one of:</p>
+<ul class="simple">
+<li><p><strong>Compute first:</strong> <code class="docutils literal notranslate"><span class="pre">anomaly</span> <span class="pre">=</span> <span class="pre">anomaly.compute()</span></code> before <code class="docutils literal notranslate"><span class="pre">to_file</span></code>. The whole result is held in memory.</p></li>
+<li><p><strong>Write elsewhere, then move:</strong> write to another folder, as above, and move the files over the originals afterwards. The whole result is held on disk.</p></li>
+</ul>
+<p>The same applies across variables in a <a class="reference external" href="https://docs.xarray.dev/en/stable/generated/xarray.Dataset.html#xarray.Dataset" title="(in xarray v2026.12.0)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Dataset</span></code></a>: they are written one after the other, so a variable computed from another one written earlier in the same call reads the replaced values.</p>
+</section>
+<section id="converting-to-netcdf-or-zarr">
+<h2>Converting to netCDF or Zarr<a class="headerlink" href="#converting-to-netcdf-or-zarr" title="Link to this heading">#</a></h2>
+<p>For general exchange and long-term storage, use xarray’s standard formats when possible. Once the files are open, one call converts them: <code class="docutils literal notranslate"><span class="pre">to_netcdf</span></code> writes a single netCDF file, and <code class="docutils literal notranslate"><span class="pre">to_zarr</span></code> writes a Zarr store, which keeps the data chunked and readable lazily, also from object storage. Both carry the dimension names, coordinates, and attributes with the data, so the binary convention no longer has to travel alongside it.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">netcdf_path</span> <span class="o">=</span> <span class="n">output_directory</span> <span class="o">/</span> <span class="s2">"speed.nc"</span>
+<span class="n">zarr_path</span> <span class="o">=</span> <span class="n">output_directory</span> <span class="o">/</span> <span class="s2">"speed.zarr"</span>
+
+<span class="n">roundtrip_dataset</span><span class="o">.</span><span class="n">to_netcdf</span><span class="p">(</span><span class="n">netcdf_path</span><span class="p">)</span>
+<span class="n">roundtrip_dataset</span><span class="o">.</span><span class="n">to_zarr</span><span class="p">(</span><span class="n">zarr_path</span><span class="p">)</span>
+
+<span class="k">with</span> <span class="n">xr</span><span class="o">.</span><span class="n">open_dataset</span><span class="p">(</span><span class="n">netcdf_path</span><span class="p">)</span> <span class="k">as</span> <span class="n">from_netcdf</span><span class="p">:</span>
+    <span class="n">xr</span><span class="o">.</span><span class="n">testing</span><span class="o">.</span><span class="n">assert_identical</span><span class="p">(</span><span class="n">from_netcdf</span><span class="o">.</span><span class="n">load</span><span class="p">(),</span> <span class="n">roundtrip_dataset</span><span class="o">.</span><span class="n">compute</span><span class="p">())</span>
+<span class="k">with</span> <span class="n">xr</span><span class="o">.</span><span class="n">open_zarr</span><span class="p">(</span><span class="n">zarr_path</span><span class="p">)</span> <span class="k">as</span> <span class="n">from_zarr</span><span class="p">:</span>
+    <span class="n">xr</span><span class="o">.</span><span class="n">testing</span><span class="o">.</span><span class="n">assert_identical</span><span class="p">(</span><span class="n">from_zarr</span><span class="o">.</span><span class="n">load</span><span class="p">(),</span> <span class="n">roundtrip_dataset</span><span class="o">.</span><span class="n">compute</span><span class="p">())</span>
+
+<span class="nb">sorted</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">output_directory</span><span class="o">.</span><span class="n">iterdir</span><span class="p">()</span> <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">suffix</span> <span class="o">!=</span> <span class="s2">".bin"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>['speed.nc', 'speed.zarr']
+</pre></div>
+</div>
+</div>
+</div>
+<p>Use raw binary output when you need strict compatibility with an external file convention, such as handing fields back to the solver that reads them.</p>
 </section>
 </section>
 
@@ -3474,6 +4225,8 @@ Data variables:
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-write-specifications">Custom write specifications</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#writing-over-the-inputs">Writing over the inputs</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#converting-to-netcdf-or-zarr">Converting to netCDF or Zarr</a></li>
 </ul>
   </nav></div>
 

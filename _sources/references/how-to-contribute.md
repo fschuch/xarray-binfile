@@ -15,7 +15,7 @@ and deploys the project to [PyPI](https://pypi.org).
 See [Why Hatch?](https://hatch.pypa.io/latest/why/) for more details.
 Refer to [Install Hatch](https://hatch.pypa.io/latest/install/) for instructions on how to install it on your operating system.
 
-Ensure you have Python 3.10 or later installed (this can also be done by hatch, take a look at `hatch python --help`).
+Ensure you have Python 3.11 or later installed (this can also be done by hatch, take a look at `hatch python --help`).
 
 ````{tip}
 Optionally, configure Hatch to keep virtual environments within the project folder:
@@ -53,13 +53,15 @@ To ensure quality standards on the codebase, several tools are configured in the
 - [pytest](https://docs.pytest.org/en/7.4.x/) as the test engine
 - [zizmor](https://github.com/woodruffw/zizmor) for static analysis tool for GitHub Actions workflows
 
-[pre-commit](https://pre-commit.com) manages and runs them on isolated environments.
+[pre-commit](https://pre-commit.com) manages and runs most of them on isolated environments.
 These tools are not declared as development dependencies on the project to avoid duplication.
+mypy is the exception: it runs in the default Hatch environment (`hatch run type`), so it type-checks against the
+installed numpy, xarray and dask rather than treating them as `Any`.
 Even though it performs checks on the changes for every commit when installed (`hatch run pre-commit-install`),
 it is a good practice to run the checks on the whole codebase occasionally (when a new hook is added or on Pull
 Requests). You can do so by running `hatch run check <hook-id>`, for instance `hatch run check nbstripout`.
-Some of them are available as scripts as a syntax sugar, like `hatch run lint`,
-`hatch run format`, or `hatch run type`. They check the whole codebase using ruff, ruff-format, and mypy, respectively.
+Some of them are available as scripts as a syntax sugar, like `hatch run lint` or `hatch run format`.
+They check the whole codebase using ruff and ruff-format, respectively.
 
 The file [pyproject.toml](https://github.com/fschuch/xarray-binfile/blob/main/pyproject.toml) includes configuration for some of the tools, so they can be consumed by your IDE as well.
 The file [.pre-commit-config.yaml](https://github.com/fschuch/xarray-binfile/blob/main/.pre-commit-config.yaml) includes the configuration for the pre-commit hooks.
@@ -67,8 +69,10 @@ The file [.pre-commit-config.yaml](https://github.com/fschuch/xarray-binfile/blo
 The [pytest](https://docs.pytest.org/en/stable/index.html) test suite can be run from the default environment with `hatch run test`
 or `hatch run test-no-cov` (the latter without coverage check).
 
-Code examples on docstrings and documentation are tested by the `doctest` module (configured on the file [pyproject.toml](https://github.com/fschuch/xarray-binfile/blob/main/pyproject.toml)).
-It is integrated with pytest, so the previous test commands will also run the doctests.
+Code examples in docstrings are tested by the `doctest` module, and the `python` code blocks in the Markdown pages by [pytest-markdown-docs](https://github.com/modal-labs/pytest-markdown-docs) (both configured on the file [pyproject.toml](https://github.com/fschuch/xarray-binfile/blob/main/pyproject.toml)).
+They are integrated with pytest, so the previous test commands also run them.
+Each Markdown block runs on its own, unless its info string says `continuation` (it then runs after the blocks before it), and `fixture:<name>` gives it a pytest fixture, such as the placeholders defined in `docs/conftest.py`; use `notest` for a block that should not run.
+The tutorial notebooks are executed when the documentation is built (`hatch run docs:build`), which fails on any error.
 
 To run all the quality checks, you can use the command `hatch run qa`.
 
