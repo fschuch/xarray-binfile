@@ -26,6 +26,14 @@ def _empty_as_slice(key: Any, size: int, *, arrays: bool) -> Any:
 
     ``slice(0, 0)`` selects the same nothing and takes the forward path.
 
+    On an xarray that handles both, this is a no-op, so it stays until the
+    xarray floor in ``pyproject.toml`` catches up:
+
+    - drop the array case once the floor is 2026.9 or later;
+    - drop the slice case once the floor includes the fix for
+      https://github.com/pydata/xarray/issues/11981
+      (https://github.com/pydata/xarray/pull/11983).
+
     Args:
         key: One entry of an indexer: an integer, a slice or an array.
         size: Length of the axis it indexes.
